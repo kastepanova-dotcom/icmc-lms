@@ -1,0 +1,18 @@
+{
+  "name": "icmc-cosmodrom-lms",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "ICMC COSMODROM Academy — LMS для онлайн-школы бизнеса",
+  "scripts": {
+    "start": "node --no-warnings server.js",
+    "seed": "node --no-warnings seed.js --reset",
+    "test": "node --no-warnings tests/smoke.mjs"
+  },
+  "engines": {
+    "node": ">=22.5"
+  },
+  "optionalDependencies": {
+    "pg": "^8.13.1"
+  }
+}

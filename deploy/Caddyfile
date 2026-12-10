@@ -1,0 +1,33 @@
+# ICMC LMS · Caddy reverse proxy
+# Домен: lms2.intercmc.ru. Сейчас A-запись указывает на 176.57.64.215,
+# где уже отдаётся другой сайт — сначала направьте домен на сервер с LMS.
+# 1. Убедитесь, что этот файл стоит на сервере, куда указывает A-запись.
+# 2. Copy to /etc/caddy/Caddyfile (or import this file).
+# 3. sudo systemctl reload caddy
+#
+# Caddy automatically obtains and renews Let's Encrypt certificates.
+# Ports 80 and 443 must be open; the Node app stays on 127.0.0.1:4310.
+
+lms2.intercmc.ru {
+	encode zstd gzip
+
+	reverse_proxy 127.0.0.1:4310 {
+		header_up Host {host}
+		header_up X-Real-IP {remote_host}
+		header_up X-Forwarded-For {remote_host}
+		header_up X-Forwarded-Proto {scheme}
+	}
+
+	# Материалы урока и файлы заданий — до 20 МБ + запас на multipart/заголовки.
+	request_body {
+		max_size 25MB
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+}

@@ -1,0 +1,26 @@
+[Unit]
+Description=ICMC COSMODROM LMS
+After=network.target
+
+[Service]
+Type=simple
+User=icmc
+Group=icmc
+WorkingDirectory=/opt/icmc-lms
+Environment=NODE_ENV=production
+EnvironmentFile=-/opt/icmc-lms/.env
+ExecStart=/usr/bin/node --no-warnings server.js
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/icmc-lms/data
+UMask=0077
+LimitNOFILE=65535
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,11 @@
+node_modules/
+data/session.secret
+data/*.db
+data/*.db-wal
+data/*.db-shm
+data/*.db-journal
+data/uploads/
+data/test-*.db
+*.log
+.DS_Store
+.env
