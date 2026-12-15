@@ -23,11 +23,7 @@ export async function render(root, { onSuccess } = {}) {
   <div class="auth-wrap">
     <section class="auth-hero">
       <div class="brand">
-        <div class="brand-mark">IC</div>
-        <div class="brand-text">
-          <div class="brand-name">ICMC</div>
-          <div class="brand-sub">Business School · LMS</div>
-        </div>
+        <img class="brand-logo" src="/img/icmc-logo-white.png" alt="ICMC — онлайн-школа бизнеса">
       </div>
       <div>
         <div class="eyebrow" style="color:#c4b5fd">Learn &amp; Earn · COSMODROM Academy</div>
