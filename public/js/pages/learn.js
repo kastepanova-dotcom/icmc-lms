@@ -474,6 +474,7 @@ function renderAssignment(assignment, submission, course) {
   return `<div class="assignment-box">
     <div class="between" style="margin-bottom:6px"><div class="h3">${icon('edit', 18)} Итоговое задание</div>${status ? `<span class="chip ${status === 'graded' ? 'green' : status === 'revision' ? 'red' : 'gold'}">${status === 'graded' ? 'проверено' : status === 'revision' ? 'на доработке' : 'на проверке'}</span>` : ''}</div>
     <div class="prompt">${esc(assignment.prompt)}</div>
+    <div class="tiny muted" style="margin-top:10px">Чек-лист проверки</div>
     <div class="criteria">${(assignment.criteria || []).map((c) => `<div>${icon('check-circle', 14)} ${esc(c)}</div>`).join('')}</div>
     <div class="tiny muted">Минимум ${assignment.minWords || 200} слов · максимум ${assignment.maxScore || 100} баллов · срок ${assignment.deadlineDays || 14} дней</div>
     ${submission ? `<div class="submission-box">
