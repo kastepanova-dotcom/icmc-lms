@@ -374,6 +374,7 @@ function pageHtml(editor) {
       </div>
       <div class="row wrap">
         <button class="btn btn-ghost" data-back>Отмена</button>
+        <button class="btn btn-ghost" data-preview title="Сохранит черновик и откроет урок глазами студента">${icon('eye', 15)} Предпросмотр</button>
         <button class="btn btn-primary" data-save>${icon('check', 15)} Сохранить урок</button>
       </div>
     </div>
@@ -483,7 +484,7 @@ async function goBack(editor, ctx) {
   location.hash = `#/teacher/course/${editor.course.id}`;
 }
 
-async function saveEditor(container, ctx, editor) {
+async function saveEditor(container, ctx, editor, { preview = false } = {}) {
   if (editor.saving) return;
   const l = editor.lesson;
   if (!String(l.title || '').trim()) {
@@ -514,13 +515,17 @@ async function saveEditor(container, ctx, editor) {
       isFree: !!l.isFree
     };
     if (editor.isNew) {
-      await post(`/api/teacher/modules/${editor.module.id}/lessons`, payload);
-      toast('Урок создан', 'success');
-      location.hash = `#/teacher/course/${editor.course.id}`;
+      const res = await post(`/api/teacher/modules/${editor.module.id}/lessons`, payload);
+      toast(preview ? 'Черновик создан — открываю предпросмотр' : 'Урок создан', 'success');
+      location.hash = preview ? `#/teacher/lesson/${res.id}/preview` : `#/teacher/course/${editor.course.id}`;
     } else {
       await patch(`/api/teacher/lessons/${editor.lessonId}`, payload);
       editor.dirty = false;
       editor.saving = false;
+      if (preview) {
+        location.hash = `#/teacher/lesson/${editor.lessonId}/preview`;
+        return;
+      }
       toast('Урок сохранён', 'success');
       renderPage(document.getElementById('view'), ctx, editor);
     }
@@ -559,6 +564,10 @@ function attach(container, ctx, editor, root) {
     if (back) {
       e.preventDefault();
       await goBack(editor, ctx);
+      return;
+    }
+    if (e.target.closest('[data-preview]')) {
+      await saveEditor(container, ctx, editor, { preview: true });
       return;
     }
     if (e.target.closest('[data-save]')) {

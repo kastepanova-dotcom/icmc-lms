@@ -114,6 +114,7 @@ export async function render(root, ctx) {
   const action = ctx?.action;
   const param = ctx?.params?.[0];
   if (action === 'lesson') return renderLesson(root, ctx, Number(param));
+  if (action === 'preview') return renderLesson(root, ctx, Number(param), { preview: true });
   return renderOverview(root, ctx, param);
 }
 
@@ -195,7 +196,23 @@ function paywall(root, err, slug) {
   </div>`;
 }
 
-async function renderLesson(root, ctx, lessonId) {
+function testPreviewHtml(test) {
+  return `<div class="test-shell" data-test-preview>
+    <div class="between" style="margin-bottom:6px">
+      <div class="h3">${icon('target', 18)} Проверочный тест</div>
+      <span class="chip">порог ${test.passScore}% · попыток ${test.attempts}${test.timeLimit ? ' · ' + test.timeLimit + ' мин' : ''}</span>
+    </div>
+    <div class="small muted" style="margin-bottom:8px">Предпросмотр теста. Ответы и проверка станут доступны студенту после публикации.</div>
+    ${test.questions.map((q, qi) => `<div class="test-q">
+      <div class="qh"><span class="num">${qi + 1}</span><span>${esc(q.q)}${q.type === 'multiple' ? ' <span class="tiny muted">(несколько вариантов)</span>' : ''}</span></div>
+      ${q.type === 'text'
+        ? `<textarea class="textarea" rows="3" disabled placeholder="Развёрнутый ответ…"></textarea>`
+        : q.options.map((opt, oi) => `<label class="option"><input type="${q.type === 'multiple' ? 'checkbox' : 'radio'}" disabled /><span>${esc(opt)}</span></label>`).join('')}
+    </div>`).join('')}
+  </div>`;
+}
+
+async function renderLesson(root, ctx, lessonId, { preview = false } = {}) {
   let data;
   try {
     data = await get(`/api/lessons/${lessonId}`);
@@ -217,6 +234,11 @@ async function renderLesson(root, ctx, lessonId) {
   <div class="learn-shell">
     ${sidebarHtml(course, learn.modules, lesson.id)}
     <div class="learn-main">
+      ${preview ? `<div class="preview-banner">
+        ${icon('eye', 17)}
+        <div class="grow"><b>Предпросмотр урока</b><span>Так урок увидят студенты после публикации. Проверка теста, отправка задания и завершение урока отключены.</span></div>
+        <a class="btn btn-sm btn-ghost" href="#/teacher/lesson/${lesson.id}">Вернуться в конструктор</a>
+      </div>` : ''}
       <div class="lesson-head">
         <div class="row small muted">
           <span>${esc(course.title)}</span>${icon('chevron-right', 13)}<span>${esc(activeModule?.title || '')}</span>
@@ -245,7 +267,7 @@ async function renderLesson(root, ctx, lessonId) {
         <div class="lesson-content">${blocksHtml(lesson.content)}</div>
         ${attachmentsHtml(lesson.attachments)}
 
-        ${test ? `
+        ${test ? (preview ? testPreviewHtml(test) : `
         <div class="test-shell" data-test data-passed="${testPassed ? '1' : '0'}">
           <div class="between" style="margin-bottom:6px">
             <div class="h3">${icon('target', 18)} Проверочный тест</div>
@@ -269,11 +291,11 @@ async function renderLesson(root, ctx, lessonId) {
             </div>
           </form>
           <div id="test-result"></div>`}
-        </div>` : ''}
+        </div>`) : ''}
 
-        ${assignment ? renderAssignment(assignment, submission, course) : ''}
+        ${assignment ? renderAssignment(assignment, submission, course, preview) : ''}
 
-        ${!test && !assignment ? `<div class="divider"></div>
+        ${!preview && !test && !assignment ? `<div class="divider"></div>
         <div class="between wrap">
           <div class="small muted">${completed ? 'Урок отмечен как пройденный.' : 'Изучили материал? Отметьте урок пройденным — прогресс обновится сразу.'}</div>
           <button class="btn ${completed ? 'btn-ghost' : 'btn-primary'}" id="complete-btn" ${completed ? 'disabled' : ''}>${completed ? icon('check', 15) + ' Урок пройден' : 'Завершить урок'}</button>
@@ -281,17 +303,20 @@ async function renderLesson(root, ctx, lessonId) {
       </article>
 
       <div class="lesson-nav">
-        ${prevLessonId ? `<a class="btn btn-ghost" href="#/lesson/${prevLessonId}">${icon('arrow-left', 15)} Предыдущий</a>` : '<span></span>'}
-        ${nextLessonId ? `<a class="btn" href="#/lesson/${nextLessonId}">Следующий урок ${icon('arrow-right', 15)}</a>` : `<a class="btn" href="#/learn/${course.slug}">К программе курса ${icon('arrow-right', 15)}</a>`}
+        ${preview
+          ? `<a class="btn btn-ghost" href="#/teacher/lesson/${lesson.id}">${icon('arrow-left', 15)} В конструктор</a><a class="btn" href="#/teacher/course/${course.id}">К конструктору курса ${icon('arrow-right', 15)}</a>`
+          : `${prevLessonId ? `<a class="btn btn-ghost" href="#/lesson/${prevLessonId}">${icon('arrow-left', 15)} Предыдущий</a>` : '<span></span>'}
+        ${nextLessonId ? `<a class="btn" href="#/lesson/${nextLessonId}">Следующий урок ${icon('arrow-right', 15)}</a>` : `<a class="btn" href="#/learn/${course.slug}">К программе курса ${icon('arrow-right', 15)}</a>`}`}
       </div>
     </div>
   </div>`;
 
   bindVideo(root, lesson);
   bindVideoFacade(root);
-  bindTest(root, lesson, ctx, testPassed, attempts);
-  bindAssignment(root, lesson, ctx, submission);
-  qs('#complete-btn', root)?.addEventListener('click', async (e) => {
+  if (!preview) {
+    bindTest(root, lesson, ctx, testPassed, attempts);
+    bindAssignment(root, lesson, ctx, submission);
+    qs('#complete-btn', root)?.addEventListener('click', async (e) => {
     const btn = e.currentTarget;
     btn.setAttribute('aria-busy', 'true');
     try {
@@ -305,6 +330,7 @@ async function renderLesson(root, ctx, lessonId) {
       btn.removeAttribute('aria-busy');
     }
   });
+  }
   qs('[data-download-transcript]', root)?.addEventListener('click', (e) => {
     e.preventDefault();
     const text = transcript.map((c) => `[${c.time}] ${c.text}`).join('\n');
@@ -463,7 +489,17 @@ function submissionFilesHtml(files) {
   </div>`;
 }
 
-function renderAssignment(assignment, submission, course) {
+function renderAssignment(assignment, submission, course, preview = false) {
+  if (preview) {
+    return `<div class="assignment-box">
+      <div class="between" style="margin-bottom:6px"><div class="h3">${icon('edit', 18)} Итоговое задание</div><span class="chip">предпросмотр</span></div>
+      <div class="prompt">${esc(assignment.prompt)}</div>
+      <div class="tiny muted" style="margin-top:10px">Чек-лист проверки</div>
+      <div class="criteria">${(assignment.criteria || []).map((c) => `<div>${icon('check-circle', 14)} ${esc(c)}</div>`).join('')}</div>
+      <div class="tiny muted">Минимум ${assignment.minWords || 200} слов · максимум ${assignment.maxScore || 100} баллов · срок ${assignment.deadlineDays || 14} дней</div>
+      <div class="tiny muted" style="margin-top:12px">Форма отправки и загрузки файлов появится у студента после публикации.</div>
+    </div>`;
+  }
   const status = submission?.status;
   const existingFiles = submissionFilesHtml(submission?.files);
   const fileField = `<div class="field" style="margin-top:12px"><label>Файлы работы (до 5, необязательно)</label>

@@ -354,7 +354,7 @@ function isExpertForCourse(user, courseId) {
 const q = {
   courseBySlug: db.prepare('SELECT * FROM courses WHERE slug = ?'),
   courseById: db.prepare('SELECT * FROM courses WHERE id = ?'),
-  lessons: db.prepare('SELECT * FROM lessons WHERE course_id = ? ORDER BY sort, id'),
+  lessons: db.prepare('SELECT l.* FROM lessons l JOIN modules m ON m.id = l.module_id WHERE l.course_id = ? ORDER BY m.sort, l.sort, l.id'),
   modules: db.prepare('SELECT * FROM modules WHERE course_id = ? ORDER BY sort, id'),
   enrollment: db.prepare('SELECT * FROM enrollments WHERE user_id = ? AND course_id = ? AND course_id IS NOT NULL'),
   programEnrollment: db.prepare('SELECT * FROM enrollments WHERE user_id = ? AND program_id = ? AND program_id IS NOT NULL')

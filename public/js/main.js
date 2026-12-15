@@ -313,6 +313,7 @@ const ROUTES = [
   { re: /^\/expert$/, page: expertPage, title: 'Кабинет эксперта', roles: ['expert'] },
   { re: /^\/teacher\/course\/(\d+)$/, page: teacherPage, action: 'builder', title: 'Конструктор курса', roles: ['teacher', 'admin', 'superadmin'] },
   { re: /^\/teacher\/lesson\/new$/, page: lessonEditorPage, action: 'lesson-new', title: 'Новый урок', roles: ['teacher', 'admin', 'superadmin'] },
+  { re: /^\/teacher\/lesson\/(\d+)\/preview$/, page: learnPage, action: 'preview', title: 'Предпросмотр урока', roles: ['teacher', 'admin', 'superadmin'] },
   { re: /^\/teacher\/lesson\/(\d+)$/, page: lessonEditorPage, action: 'lesson-edit', title: 'Конструктор урока', roles: ['teacher', 'admin', 'superadmin'] },
   { re: /^\/teacher\/gradebook\/(\d+)$/, page: teacherPage, action: 'gradebook', title: 'Журнал оценок', roles: ['teacher', 'admin', 'superadmin'] },
   { re: /^\/admin$/, page: adminPage, title: 'Администрирование', roles: ['admin', 'superadmin'] },
