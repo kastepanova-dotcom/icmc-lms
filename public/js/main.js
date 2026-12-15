@@ -114,7 +114,7 @@ function renderShell() {
   <div class="app">
     <aside class="sidebar" id="sidebar">
       <a class="brand" href="#/dashboard">
-        <img class="brand-logo" src="/img/icmc-logo-blue.png" alt="ICMC — онлайн-школа бизнеса">
+        <img class="brand-logo" src="/img/icmc-logo-platform.png" alt="ICMC — онлайн-школа бизнеса">
       </a>
       <nav class="nav" id="main-nav"></nav>
       <div class="sidebar-user" id="sidebar-user"></div>
