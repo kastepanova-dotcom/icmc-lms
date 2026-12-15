@@ -26,7 +26,7 @@ export async function render(root, { onSuccess } = {}) {
         <img class="brand-logo" src="/img/icmc-logo-blue.png" alt="ICMC — онлайн-школа бизнеса">
       </div>
       <div>
-        <div class="eyebrow" style="color:#c4b5fd">Learn &amp; Earn · COSMODROM Academy</div>
+        <div class="eyebrow" style="color:#22D3EE">ICMC · Онлайн-школа бизнеса</div>
         <h1>Инвестируй в себя.<br><span class="grad">Получай дивиденды знаниями.</span></h1>
         <p class="lead">Единая платформа бизнес-школы: программы MBA, модули и вебинары, проверка заданий, электронные документы и диплом с онлайн-верификацией.</p>
         <div class="auth-stats">
