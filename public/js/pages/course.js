@@ -1,5 +1,5 @@
 import { get } from '../api.js';
-import { avatarHtml, courseIcon, esc, fmtMoney, icon, kindIcon, kindLabel, statusChip } from '../ui.js';
+import { avatarHtml, courseIcon, esc, fmtMoney, icon, kindIcon, kindLabel, plural, statusChip } from '../ui.js';
 import { purchaseCourse, purchaseProgram } from '../purchase.js';
 
 export async function render(root, ctx) {
@@ -31,7 +31,7 @@ export async function render(root, ctx) {
           <h1>${esc(course.title)}</h1>
           <p class="desc">${esc(course.description)}</p>
           <div class="meta">
-            <div class="meta-item">${icon('book-open', 15)} ${total} уроков</div>
+            <div class="meta-item">${icon('book-open', 15)} ${total} ${plural(total, ['урок', 'урока', 'уроков'])}</div>
             <div class="meta-item">${icon('clock', 15)} ${course.hours} часов</div>
             <div class="meta-item">${icon('users', 15)} ${course.students} студентов</div>
             <div class="meta-item">${icon('certificate', 15)} сертификат ICMC</div>
@@ -41,7 +41,7 @@ export async function render(root, ctx) {
 
         <div class="section-head">
           <div class="section-title">${icon('list', 19)} Программа курса</div>
-          <span class="small muted">${modules.length} модулей · ${total} уроков</span>
+          <span class="small muted">${modules.length} ${plural(modules.length, ['модуль', 'модуля', 'модулей'])} · ${total} ${plural(total, ['урок', 'урока', 'уроков'])}</span>
         </div>
         <div class="syllabus">
           ${modules.map((m, mi) => `<div class="module-block">
@@ -77,7 +77,7 @@ export async function render(root, ctx) {
              <div class="buy-price" style="margin-top:10px">${fmtMoney(course.price)}</div>
              <div class="cashback">${icon('coin', 16)} Кэшбэк ${fmtMoney(Math.round(course.price * course.cashbackPct / 100))} за завершение</div>
              <ul>
-               <li>${icon('check', 14)} ${total} уроков и практический проект</li>
+               <li>${icon('check', 14)} ${total} ${plural(total, ['урок', 'урока', 'уроков'])} и практический проект</li>
                <li>${icon('check', 14)} Проверка задания преподавателем</li>
                <li>${icon('check', 14)} Электронный договор</li>
                <li>${icon('check', 14)} Сертификат с верификацией</li>

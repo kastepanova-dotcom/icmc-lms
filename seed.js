@@ -141,7 +141,8 @@ const teacherBySlug = {
   'm08-data': 'dmitry@icmc.ru',
   'm09-leadership': 'anna@icmc.ru',
   'ai-business': 'dmitry@icmc.ru',
-  'remote-teams': 'olga@icmc.ru'
+  'remote-teams': 'olga@icmc.ru',
+  'product-management': 'anna@icmc.ru'
 };
 
 const courseIds = {};

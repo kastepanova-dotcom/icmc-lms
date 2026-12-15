@@ -1,6 +1,8 @@
 // Учебный контент ICMC COSMODROM LMS.
 // Структура: программа → курсы → модули → уроки (видео, текст, тест, задание).
 
+import { PRODUCT_COURSE } from './product-course.js';
+
 export const PROGRAM = {
   slug: 'mba-digital-transformation',
   title: 'MBA Стандарт: Цифровая Трансформация',
@@ -1450,3 +1452,5 @@ export const COURSES = [
     ]
   }
 ];
+
+COURSES.push(PRODUCT_COURSE);
