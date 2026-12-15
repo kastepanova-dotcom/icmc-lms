@@ -1337,14 +1337,22 @@ body::after {
   border-right: 1px solid rgba(163, 174, 204, 0.14);
   box-shadow: 22px 0 70px -60px rgba(0, 0, 0, 0.9);
 }
+.brand {
+  background: #F5F8FF;
+  border-radius: 14px;
+  padding: 10px 12px;
+  box-shadow: 0 14px 34px -24px rgba(0, 0, 0, 0.75);
+}
 .brand-logo {
   display: block;
   width: 228px;
   max-width: 100%;
   height: auto;
   object-fit: contain;
-  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.22));
+  filter: none;
 }
+.auth-hero .brand { width: fit-content; align-self: flex-start; padding: 11px 15px; }
+.auth-hero .brand-logo { width: 250px; }
 .brand-mark {
   background: linear-gradient(140deg, #A78BFA 0%, #5B8DEF 45%, #22D3EE 100%);
   box-shadow: 0 12px 32px -10px rgba(34, 211, 238, 0.55), inset 0 1px 0 rgba(255,255,255,.45);
