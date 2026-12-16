@@ -215,12 +215,12 @@ function formHtml(data, ctx) {
       <div class="span-2">${inputHtml('liked', 'Что вам понравилось в предыдущем обучении', value('liked'), { required: false, textarea: true, rows: 2, placeholder: 'По желанию, 1–2 предложения' })}</div>
       <div class="span-2">${inputHtml('disliked', 'Что не понравилось', value('disliked'), { required: false, textarea: true, rows: 2, placeholder: 'По желанию, 1–2 предложения' })}</div>
     </div>`),
-    stepHtml(8, STEP_TITLES[7], `${checkGroup('specializations', SPECIALIZATIONS, a.specializations, { min: 5, max: 5, label: 'Модули специализации', hint: 'Выберите ровно 5 модулей, которые вам интересны' })}
+    stepHtml(8, STEP_TITLES[7], `${checkGroup('specializations', SPECIALIZATIONS, a.specializations, { min: 4, max: 4, label: 'Модули специализации', hint: 'Выберите ровно 4 модуля, которые вам интересны' })}
       <div class="form-grid" style="margin-top:14px">
         ${inputHtml('moduleExclude', 'Есть ли модуль, который вы точно НЕ хотите проходить', value('moduleExclude'), { required: false, textarea: true, rows: 2, placeholder: 'По желанию' })}
         ${selectHtml('defaultSetConsent', 'Готовы ли вы, чтобы куратор предложил вам набор по умолчанию', { yes: 'Да, предложите набор по умолчанию', no: 'Нет, я хочу выбрать сам' }, value('defaultSetConsent'))}
       </div>
-      <div class="lesson-note" style="margin-top:14px"><div class="t">Как формируется набор</div><div class="x">Куратор сверит ваш предварительный выбор с матрицей сегментов и предложит финальный набор из 5 модулей.</div></div>`),
+      <div class="lesson-note" style="margin-top:14px"><div class="t">Как формируется набор</div><div class="x">Куратор сверит ваш предварительный выбор с матрицей сегментов и предложит финальный набор из 4 модулей специализации.</div></div>`),
     stepHtml(9, STEP_TITLES[8], `<div class="form-grid">
       ${selectHtml('referral', 'Как вы узнали о программе', REFERRAL, value('referral'), { required: false, placeholder: 'По желанию' })}
       ${otherField('referralOther', 'referral', 'Другой источник', value('referralOther'))}
@@ -255,7 +255,7 @@ function formHtml(data, ctx) {
         <div class="card card-pad">
           <div class="card-title">${icon('layers', 18)} Как используется анкета</div>
           <div class="onboarding-benefit">${icon('users', 16)}<div><b>Сегментация</b><span>Ответы 6.1, 6.2 и 6.3 определяют сегмент: операционщик, рост или трансформатор.</span></div></div>
-          <div class="onboarding-benefit">${icon('book-open', 16)}<div><b>Подбор модулей</b><span>Выбор в блоке 8 и согласие на набор по умолчанию ложатся в основу финального набора из 5 модулей.</span></div></div>
+          <div class="onboarding-benefit">${icon('book-open', 16)}<div><b>Подбор модулей</b><span>Выбор в блоке 8 и согласие на набор по умолчанию ложатся в основу финального набора из 4 модулей специализации.</span></div></div>
           <div class="onboarding-benefit">${icon('edit', 16)}<div><b>Индивидуальные задания</b><span>Отрасль, выручка, структура, проблема и финансы используются в заданиях каждого модуля.</span></div></div>
           <div class="onboarding-benefit">${icon('chat', 16)}<div><b>Подготовка куратора</b><span>Ответы помогают куратору подготовиться к первому разговору.</span></div></div>
         </div>
@@ -456,7 +456,7 @@ function renderResult(root, ctx, data, { canRetake = false } = {}) {
       <div class="dash-grid" style="margin-top:18px">
         <div class="dash-col">
           <div class="card card-pad">
-            <div class="card-head"><div><div class="card-title">${icon('book-open', 18)} Рекомендованный набор модулей</div><div class="card-sub">${s.recommendedCourses.length ? 'Предварительный набор из 5 модулей — куратор сверит его с сегментом' : 'В каталоге пока нет опубликованных курсов'}</div></div></div>
+            <div class="card-head"><div><div class="card-title">${icon('book-open', 18)} Рекомендованный набор модулей</div><div class="card-sub">${s.recommendedCourses.length ? 'Предварительный набор из 4 модулей специализации — куратор сверит его с сегментом' : 'В каталоге пока нет опубликованных курсов'}</div></div></div>
             ${specs ? `<div class="tiny muted" style="margin-bottom:10px">Ваш выбор: ${esc(specs)}</div>` : ''}
             ${s.recommendedCourses.length ? `<div class="program-list">${s.recommendedCourses.map((c) => `<a class="onboarding-rec" href="#/course/${esc(c.slug)}">
               <div class="program-color" style="--c:#22D3EE">${icon('book-open', 17)}</div>

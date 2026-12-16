@@ -498,10 +498,10 @@ const SPECIALIZATION_KEYWORDS = {
   english: ['англ', 'english']
 };
 const SEGMENT_DEFAULT_SPECIALIZATIONS = {
-  A: ['projects', 'marketing', 'legal', 'product', 'english'],
-  B: ['growth', 'marketing', 'product', 'projects', 'english'],
-  C: ['digital', 'export', 'product', 'growth', 'legal'],
-  hybrid: ['growth', 'digital', 'marketing', 'product', 'projects']
+  A: ['projects', 'marketing', 'product', 'english'],
+  B: ['growth', 'marketing', 'projects', 'english'],
+  C: ['digital', 'export', 'product', 'growth'],
+  hybrid: ['growth', 'digital', 'marketing', 'projects']
 };
 
 function onboardingText(value, max = 1000) {
@@ -641,8 +641,8 @@ function normalizeOnboardingAnswers(input = {}) {
   if (a.priorLearning === 'other') onboardingRequiredText(a, 'priorLearningOther', 'Другое обучение', 200);
   onboardingRequiredChoice(a, 'format', ONBOARDING_FORMAT, 'Формат обучения');
   onboardingRequiredChoice(a, 'hours', ONBOARDING_HOURS, 'Часы в неделю');
-  const specs = onboardingMulti(a, 'specializations', ONBOARDING_SPECIALIZATIONS, 'Модули специализации', 5, 5);
-  if (specs.length !== 5) throw new HttpError(400, 'В поле «Модули специализации» выберите ровно 5 вариантов');
+  const specs = onboardingMulti(a, 'specializations', ONBOARDING_SPECIALIZATIONS, 'Модули специализации', 4, 4);
+  if (specs.length !== 4) throw new HttpError(400, 'В поле «Модули специализации» выберите ровно 4 варианта');
   onboardingRequiredChoice(a, 'defaultSetConsent', { yes: 'да', no: 'нет, я хочу выбрать сам' }, 'Согласие на набор по умолчанию');
   if (a.referral && !Object.prototype.hasOwnProperty.call(ONBOARDING_REFERRAL, a.referral)) a.referral = '';
   if (a.referral === 'other') onboardingRequiredText(a, 'referralOther', 'Другой источник', 200);
@@ -716,7 +716,9 @@ function buildOnboarding(answers, programId, courseId) {
   }
 
   const selectedSpecs = answers.specializations;
-  const scored = candidates.map((course, index) => {
+  const specializationCandidates = program ? candidates.filter((course) => course.category === 'Специализация') : candidates;
+  const inProgramSpecializations = specializationCandidates.length ? specializationCandidates : candidates;
+  const scored = inProgramSpecializations.map((course, index) => {
     const haystack = `${course.title} ${course.subtitle || ''} ${course.category || ''} ${course.tags || ''} ${course.description || ''}`.toLowerCase();
     let score = 0;
     const matched = [];
@@ -731,17 +733,17 @@ function buildOnboarding(answers, programId, courseId) {
     return { course, index, score, matched };
   });
   scored.sort((a, b) => b.score - a.score || a.index - b.index);
-  let picked = scored.filter((item) => item.matched.length).slice(0, 5);
-  if (answers.defaultSetConsent === 'yes' && picked.length < 5) {
+  let picked = scored.filter((item) => item.matched.length).slice(0, 4);
+  if (answers.defaultSetConsent === 'yes' && picked.length < 4) {
     const defaults = SEGMENT_DEFAULT_SPECIALIZATIONS[onboardingSegment(answers)] || [];
     const remaining = scored.filter((item) => !picked.includes(item));
     remaining.forEach((item) => {
-      if (picked.length >= 5) return;
+      if (picked.length >= 4) return;
       const text = `${item.course.title} ${item.course.category || ''} ${item.course.tags || ''}`.toLowerCase();
       const matchesDefault = defaults.some((spec) => (SPECIALIZATION_KEYWORDS[spec] || []).some((keyword) => text.includes(keyword.toLowerCase())));
       if (matchesDefault || picked.length === 0) picked.push(item);
     });
-    if (picked.length < 5) picked = picked.concat(remaining.filter((item) => !picked.includes(item)).slice(0, 5 - picked.length));
+    if (picked.length < 4) picked = picked.concat(remaining.filter((item) => !picked.includes(item)).slice(0, 4 - picked.length));
   }
   const recommended = picked.map(({ course, matched }) => ({
     id: course.id,
@@ -766,23 +768,25 @@ function buildOnboarding(answers, programId, courseId) {
   const generalAssignment =
     `${context} Сформулируйте один измеримый результат на 30/60/90 дней по вашей цели «${d.mainGoal}»: ` +
     'какие 3 действия предпримете, по какой метрике увидите эффект и какой ресурс для этого нужен.';
-  const personalAssignments = recommended
-    .map((rec) => {
-      const lesson = db
+  const assignmentTargets = program ? candidates : recommended;
+  const personalAssignments = assignmentTargets
+    .flatMap((target) => {
+      const courseId = target.course ? target.course.id : target.id;
+      const courseTitle = target.course ? target.course.title : target.title;
+      const lessons = db
         .prepare(
           `SELECT l.id, l.title FROM lessons l JOIN modules m ON m.id = l.module_id
-           WHERE l.course_id = ? AND l.assignment IS NOT NULL ORDER BY m.sort DESC, l.sort DESC, l.id DESC LIMIT 1`
+           WHERE l.course_id = ? AND l.assignment IS NOT NULL ORDER BY m.sort, l.sort, l.id`
         )
-        .get(rec.id);
-      if (!lesson) return null;
-      return {
-        courseId: rec.id,
+        .all(courseId);
+      return lessons.map((lesson) => ({
+        courseId,
         lessonId: lesson.id,
-        courseTitle: rec.title,
+        courseTitle,
         prompt:
-          `${context} Примените инструменты модуля «${rec.title}» к своему бизнесу: опишите текущую ситуацию, ` +
+          `${context} Примените инструменты модуля «${courseTitle}» к своему бизнесу: опишите текущую ситуацию, ` +
           '3 действия, метрику результата и ожидаемый эффект через 30/60/90 дней.'
-      };
+      }));
     })
     .filter(Boolean);
 
