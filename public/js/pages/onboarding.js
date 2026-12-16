@@ -1,42 +1,86 @@
 import { get, post } from '../api.js';
 import { emptyState, esc, icon, qs, qsa, toast } from '../ui.js';
 
-const ROLES = {
-  owner: 'Собственник бизнеса',
-  coowner: 'Совладелец / партнёр',
-  founder: 'Основатель стартапа',
-  ceo: 'Генеральный директор',
-  top_manager: 'Топ-менеджер / руководитель направления',
-  other: 'Руководитель проекта'
+const CONTACTS = { phone: 'Телефон', email: 'Email', messenger: 'Мессенджер' };
+const INDUSTRIES = {
+  horeca: 'HoReCa',
+  hotels: 'Отели и глэмпинги',
+  retail: 'Ритейл',
+  services: 'Услуги',
+  manufacturing: 'Производство',
+  other: 'Другое'
 };
-
-const STAGES = {
-  idea: 'Запуск / идея',
-  launch: 'Выход на рынок',
-  growth: 'Рост и масштабирование',
-  transformation: 'Трансформация',
-  maturity: 'Зрелый бизнес'
+const YEARS = { lt1: 'менее 1 года', '1-3': '1–3 года', '3-5': '3–5 лет', '5-10': '5–10 лет', gt10: 'более 10 лет' };
+const REVENUE = { lt30: 'до 30 млн ₽', '30-100': '30–100 млн ₽', '100-300': '100–300 млн ₽', '300-500': '300–500 млн ₽', gt500: 'более 500 млн ₽' };
+const HEADCOUNT = { lt10: 'до 10', '10-50': '10–50', '50-100': '50–100', '100-200': '100–200', gt200: 'более 200' };
+const STRUCTURE = { single: 'одна точка', multiple: 'несколько точек', network: 'сеть', directions: 'несколько направлений', other: 'другое' };
+const GEOGRAPHY = { city: 'один город', cities: 'несколько городов', region: 'регион', regions: 'несколько регионов', international: 'международный рынок' };
+const OWNERSHIP = { '100': '100%', more50: 'более 50%', '25-50': '25–50%', less25: 'менее 25%' };
+const PARTNERS = { no: 'нет', one: 'да, один', several: 'да, несколько' };
+const OWNER_ROLE = {
+  operator: 'собственник-операционщик (управляю сам)',
+  strategist: 'собственник-стратег (управляет наёмный директор)',
+  investor: 'собственник-инвестор (не участвую в операционке)',
+  other: 'другое (укажите)'
 };
-
-const GOALS = {
-  strategy: 'Стратегия и рост',
-  finance: 'Финансы и экономика',
-  marketing: 'Маркетинг и продажи',
-  team: 'Команда и HR',
-  operations: 'Операции и процессы',
-  digital: 'Цифровая трансформация и AI',
-  product: 'Продукт',
+const OPS_TIME = { lt20: 'менее 20%', '20-50': '20–50%', '50-80': '50–80%', gt80: 'более 80%' };
+const HIRED = { no: 'нет', control: 'да, но я контролирую каждый шаг', autonomous: 'да, работает самостоятельно' };
+const DECISIONS = { intuition: 'на интуиции', reports: 'на основе отчётов', data: 'на основе данных и расчётов', other: 'другое (укажите)' };
+const PAINS = {
+  money_leak: 'не понимаю, куда уходят деньги',
+  cannot_step_away: 'не могу отойти от бизнеса',
+  scale: 'не знаю, как масштабироваться',
+  managers: 'не могу найти и удержать руководителей',
+  numbers: 'не понимаю цифр отчётности',
+  old_model: 'бизнес-модель устарела',
+  profit: 'не хватает прибыли',
+  competition: 'высокая конкуренция',
+  staff: 'кадровый дефицит',
+  other: 'другое (укажите)'
+};
+const REPORTING = { none: 'нет', irregular: 'есть, но нерегулярная', regular: 'есть, регулярная', unclear: 'есть, но не понимаю её' };
+const COUNTS = {
+  revenue: 'выручка', profit: 'прибыль', cashflow: 'денежный поток', cost: 'себестоимость',
+  margin: 'маржа', budget: 'бюджет', nothing: 'ничего не считаю регулярно', other: 'другое (укажите)'
+};
+const FIN_MODEL = { no: 'нет', excel: 'есть в Excel', software: 'есть в специальной программе', unknown: 'не знаю, что это' };
+const FIN_OWNER = { self: 'я сам', accountant: 'бухгалтер', cfo: 'финансовый директор', external: 'внешняя компания', other: 'другое (укажите)' };
+const BREAKEVEN = { yes: 'да', no: 'нет', approx: 'примерно' };
+const MAIN_GOAL = { order: 'навести порядок в цифрах и процессах', scale: 'масштабироваться', model: 'изменить бизнес-модель', other: 'другое (укажите)' };
+const GOAL_RESULT = { bottleneck: 'перестать быть узким горлышком', system: 'система управления, которая работает без меня', new_model: 'новая бизнес-модель, которая отвечает рынку', other: 'другое (укажите)' };
+const APPROACH = { optimize: 'оптимизировать то, что есть', multiply: 'умножить то, что есть', rebuild: 'пересобрать то, что есть' };
+const LEARNING = { none: 'нет', short: 'короткие курсы', long: 'длинные программы', mba: 'MBA', other: 'другое (укажите)' };
+const FORMAT = { online: 'онлайн', offline: 'офлайн', hybrid: 'гибрид', intensives: 'короткие интенсивы', long: 'длительные программы' };
+const HOURS = { '4-6': '4–6', '6-8': '6–8', '8-10': '8–10', gt10: 'более 10' };
+const SPECIALIZATIONS = {
+  growth: 'Масштабирование и рост',
+  digital: 'Цифровая трансформация',
+  export: 'Международный бизнес и экспорт',
+  marketing: 'Маркетинг и продвижение',
+  legal: 'Правовые аспекты бизнеса',
+  product: 'Управление продуктом и запуск новых направлений',
   projects: 'Проектное управление',
-  legal: 'Право и риски',
   english: 'Деловой английский'
 };
+const REFERRAL = { recommendation: 'рекомендация', search: 'поиск', social: 'соцсети', ads: 'реклама', partner: 'партнёр', other: 'другое (укажите)' };
+
+const STEP_TITLES = [
+  'Контактные данные',
+  'О бизнесе',
+  'Ваша роль как собственника',
+  'Боли и вызовы',
+  'Цифры и отчётность',
+  'Цели на 12–18 месяцев',
+  'Опыт обучения',
+  'Специализация',
+  'Дополнительно'
+];
 
 const SEGMENT_ICON = {
-  owner_smb: 'building',
-  owner_growth: 'rocket',
-  owner_transform: 'sparkles',
-  startup_founder: 'rocket',
-  top_manager: 'users'
+  A: 'layers',
+  B: 'rocket',
+  C: 'sparkles',
+  hybrid: 'compass'
 };
 
 export async function render(root, ctx) {
@@ -47,118 +91,335 @@ export async function render(root, ctx) {
   renderForm(root, ctx, data);
 }
 
-function prefill(data, ctx) {
-  const queryProgram = Number(ctx?.query?.get('program')) || '';
-  const queryCourse = Number(ctx?.query?.get('course')) || '';
-  const survey = data.survey;
-  return {
-    programId: queryProgram || survey?.programId || '',
-    courseId: queryCourse || survey?.courseId || '',
-    answers: survey?.answers || { goals: [] }
-  };
+function optionsHtml(options, value) {
+  return Object.entries(options).map(([key, label]) => `<option value="${esc(key)}" ${value === key ? 'selected' : ''}>${esc(label)}</option>`).join('');
 }
 
-function fieldSelect(name, label, options, value, placeholder = 'Выберите') {
-  return `<div class="field"><label>${label}</label><select class="select" name="${name}" required>
-    <option value="">${placeholder}</option>
-    ${Object.entries(options).map(([key, text]) => `<option value="${key}" ${value === key ? 'selected' : ''}>${esc(text)}</option>`).join('')}
-  </select></div>`;
+function selectHtml(name, label, options, value, { required = true, placeholder = 'Выберите', hint = '' } = {}) {
+  return `<div class="field"><label>${esc(label)}${required ? ' *' : ''}</label>
+    <select class="select" name="${name}" ${required ? 'required' : ''}>
+      <option value="">${placeholder}</option>${optionsHtml(options, value)}
+    </select>${hint ? `<div class="tiny muted">${hint}</div>` : ''}</div>`;
+}
+
+function inputHtml(name, label, value, { type = 'text', required = true, placeholder = '', textarea = false, rows = 3, hint = '' } = {}) {
+  return `<div class="field"><label>${esc(label)}${required ? ' *' : ''}</label>
+    ${textarea ? `<textarea class="textarea" name="${name}" rows="${rows}" ${required ? 'required' : ''} placeholder="${esc(placeholder)}">${esc(value || '')}</textarea>` : `<input class="input" type="${type}" name="${name}" value="${esc(value || '')}" ${required ? 'required' : ''} placeholder="${esc(placeholder)}" />`}
+    ${hint ? `<div class="tiny muted">${hint}</div>` : ''}</div>`;
+}
+
+function otherField(name, selectName, label, value, placeholder = 'Укажите') {
+  return `<div class="field" data-other-field="${selectName}"><label>${esc(label)}</label><input class="input" name="${name}" value="${esc(value || '')}" placeholder="${esc(placeholder)}" data-other-for="${selectName}" /></div>`;
+}
+
+function otherCheckField(name, groupName, label, value, placeholder = 'Укажите') {
+  return `<div class="field" data-other-check-field="${groupName}"><label>${esc(label)}</label><input class="input" name="${name}" value="${esc(value || '')}" placeholder="${esc(placeholder)}" data-other-check="${groupName}" /></div>`;
+}
+
+function checkGroup(name, options, selected, { min = 0, max = 99, label = '', hint = '' } = {}) {
+  const chosen = Array.isArray(selected) ? selected : [];
+  return `<div class="check-group" data-check-group data-min="${min}" data-max="${max}" data-label="${esc(label)}">
+    ${hint ? `<div class="tiny muted" style="margin-bottom:8px">${esc(hint)}</div>` : ''}
+    <div class="check-grid">${Object.entries(options).map(([key, text]) => `<label class="check-card">
+      <input type="checkbox" name="${name}" value="${key}" ${chosen.includes(key) ? 'checked' : ''}>
+      <span class="check-box">${icon('check', 12)}</span><span>${esc(text)}</span>
+    </label>`).join('')}</div>
+  </div>`;
+}
+
+function stepHtml(step, title, body) {
+  return `<section class="survey-step ${step === 1 ? '' : 'hidden'}" data-step="${step}">
+    <div class="survey-step-head"><span class="survey-step-num">${String(step).padStart(2, '0')}</span><div><div class="survey-step-title">${esc(title)}</div><div class="tiny muted">Шаг ${step} из ${STEP_TITLES.length}</div></div></div>
+    ${body}
+  </section>`;
 }
 
 function formHtml(data, ctx) {
-  const pre = prefill(data, ctx);
-  const a = pre.answers;
+  const survey = data.survey;
+  const a = survey?.answers || {};
+  const p = data.profile || {};
+  const value = (key) => a[key] ?? '';
   const programs = data.programs || [];
   const courses = data.courses || [];
-  const goalButtons = Object.entries(GOALS).map(([key, label]) => `<label class="check-card">
-      <input type="checkbox" name="goals" value="${key}" ${(a.goals || []).includes(key) ? 'checked' : ''}>
-      <span class="check-box">${icon('check', 12)}</span><span>${esc(label)}</span>
-    </label>`).join('');
+  const queryProgram = Number(ctx?.query?.get('program')) || '';
+  const queryCourse = Number(ctx?.query?.get('course')) || '';
+  const programId = queryProgram || survey?.programId || '';
+  const courseId = queryCourse || survey?.courseId || '';
+  const fullName = value('fullName') || p.fullName || '';
+  const phone = value('phone') || p.phone || '';
+  const email = value('email') || p.email || '';
+  const city = value('city') || p.city || '';
+
+  const sections = [
+    stepHtml(1, STEP_TITLES[0], `<div class="form-grid">
+      ${inputHtml('fullName', 'Фамилия, имя, отчество', fullName)}
+      ${inputHtml('phone', 'Телефон', phone)}
+      ${inputHtml('email', 'Email', email, { type: 'email' })}
+      ${inputHtml('city', 'Город', city)}
+      ${selectHtml('preferredContact', 'Предпочтительный способ связи', CONTACTS, value('preferredContact'), { required: false, placeholder: 'Не имеет значения' })}
+      ${selectHtml('programId', 'Программа', Object.fromEntries(programs.map((item) => [String(item.id), item.title])), String(programId), { required: false, placeholder: 'Без привязки к программе' })}
+      ${selectHtml('courseId', 'Отдельный курс', Object.fromEntries(courses.map((item) => [String(item.id), item.title])), String(courseId), { required: false, placeholder: 'Не выбран' })}
+    </div>`),
+    stepHtml(2, STEP_TITLES[1], `<div class="form-grid">
+      ${inputHtml('companyName', 'Название компании', value('companyName'), { placeholder: 'Как называется ваш бизнес' })}
+      ${selectHtml('industry', 'Отрасль', INDUSTRIES, value('industry'))}
+      ${otherField('industryOther', 'industry', 'Другая отрасль', value('industryOther'))}
+      ${selectHtml('businessYears', 'Сколько лет существует бизнес', YEARS, value('businessYears'))}
+      ${selectHtml('revenue', 'Выручка за последний год', REVENUE, value('revenue'))}
+      ${selectHtml('headcount', 'Численность сотрудников', HEADCOUNT, value('headcount'))}
+      ${selectHtml('structure', 'Структура бизнеса', STRUCTURE, value('structure'))}
+      ${otherField('structureOther', 'structure', 'Другая структура', value('structureOther'))}
+      ${selectHtml('geography', 'География', GEOGRAPHY, value('geography'))}
+      ${selectHtml('ownership', 'Ваша доля владения', OWNERSHIP, value('ownership'))}
+      ${selectHtml('partners', 'Есть ли партнёры по бизнесу', PARTNERS, value('partners'))}
+    </div>`),
+    stepHtml(3, STEP_TITLES[2], `<div class="form-grid">
+      ${selectHtml('ownerRole', 'Какую роль вы сейчас занимаете в бизнесе', OWNER_ROLE, value('ownerRole'))}
+      ${otherField('ownerRoleOther', 'ownerRole', 'Другая роль', value('ownerRoleOther'))}
+      ${selectHtml('opsTime', 'Сколько времени тратите на операционную деятельность', OPS_TIME, value('opsTime'))}
+      ${selectHtml('hiredDirector', 'Есть ли наёмный директор / управляющий', HIRED, value('hiredDirector'))}
+      ${selectHtml('decisions', 'Как вы принимаете ключевые решения', DECISIONS, value('decisions'))}
+      ${otherField('decisionsOther', 'decisions', 'Другой способ принимать решения', value('decisionsOther'))}
+      <div class="span-2">${inputHtml('delegation', 'Что вы делаете сами, а что делегировано', value('delegation'), { textarea: true, rows: 3, placeholder: '2–3 предложения' })}</div>
+    </div>`),
+    stepHtml(4, STEP_TITLES[3], `${checkGroup('pains', PAINS, a.pains, { min: 3, max: 5, label: 'Главные проблемы', hint: 'Выберите 3–5 главных проблем в бизнесе' })}
+      <div class="form-grid" style="margin-top:14px">
+        ${otherCheckField('painsOther', 'pains', 'Другая проблема', value('painsOther'))}
+        <div class="span-2">${inputHtml('mainProblem', 'Опишите главную проблему своими словами', value('mainProblem'), { textarea: true, rows: 4, placeholder: '3–5 предложений' })}</div>
+        <div class="span-2">${inputHtml('tried', 'Что вы уже пробовали, чтобы её решить', value('tried'), { textarea: true, rows: 3, placeholder: '2–3 предложения' })}</div>
+        <div class="span-2">${inputHtml('obstacles', 'Что мешает решить её сейчас', value('obstacles'), { textarea: true, rows: 3, placeholder: '2–3 предложения' })}</div>
+      </div>`),
+    stepHtml(5, STEP_TITLES[4], `<div class="form-grid">
+      ${selectHtml('reporting', 'Есть ли у вас управленческая отчётность', REPORTING, value('reporting'))}
+      ${selectHtml('financialModel', 'Есть ли финансовая модель бизнеса', FIN_MODEL, value('financialModel'))}
+      ${selectHtml('financeOwner', 'Кто ведёт финансы', FIN_OWNER, value('financeOwner'))}
+      ${otherField('financeOther', 'financeOwner', 'Кто ещё ведёт финансы', value('financeOther'))}
+      ${selectHtml('breakEven', 'Знаете ли вы точку безубыточности бизнеса', BREAKEVEN, value('breakEven'))}
+    </div>
+    <div style="margin-top:14px">${checkGroup('regularCounts', COUNTS, a.regularCounts, { min: 1, max: 10, label: 'Что вы считаете регулярно', hint: 'Можно выбрать несколько вариантов' })}</div>
+    ${otherCheckField('countsOther', 'regularCounts', 'Другой регулярный показатель', value('countsOther'))}`),
+    stepHtml(6, STEP_TITLES[5], `<div class="form-grid">
+      ${selectHtml('mainGoal', 'Что для вас сейчас главное', MAIN_GOAL, value('mainGoal'))}
+      ${otherField('mainGoalOther', 'mainGoal', 'Другая главная задача', value('mainGoalOther'))}
+      ${selectHtml('goalResult', 'Какой результат хотите получить через 12–18 месяцев', GOAL_RESULT, value('goalResult'))}
+      ${otherField('goalResultOther', 'goalResult', 'Другой результат', value('goalResultOther'))}
+      ${selectHtml('approach', 'Что из перечисленного вам ближе', APPROACH, value('approach'), { required: true })}
+      <div class="span-2">${inputHtml('goal2027', 'Есть ли у вас конкретная цель на 2027 год', value('goal2027'), { textarea: true, rows: 2, placeholder: '1–2 предложения' })}</div>
+      <div class="span-2">${inputHtml('firstChange', 'Что вы хотите изменить в бизнесе в первую очередь', value('firstChange'), { textarea: true, rows: 3, placeholder: '2–3 предложения' })}</div>
+    </div>`),
+    stepHtml(7, STEP_TITLES[6], `<div class="form-grid">
+      ${selectHtml('priorLearning', 'Проходили ли вы ранее бизнес-обучение', LEARNING, value('priorLearning'))}
+      ${otherField('priorLearningOther', 'priorLearning', 'Другое обучение', value('priorLearningOther'))}
+      ${selectHtml('format', 'Какой формат обучения вам подходит', FORMAT, value('format'))}
+      ${selectHtml('hours', 'Сколько часов в неделю готовы уделять обучению', HOURS, value('hours'))}
+      <div class="span-2">${inputHtml('liked', 'Что вам понравилось в предыдущем обучении', value('liked'), { required: false, textarea: true, rows: 2, placeholder: 'По желанию, 1–2 предложения' })}</div>
+      <div class="span-2">${inputHtml('disliked', 'Что не понравилось', value('disliked'), { required: false, textarea: true, rows: 2, placeholder: 'По желанию, 1–2 предложения' })}</div>
+    </div>`),
+    stepHtml(8, STEP_TITLES[7], `${checkGroup('specializations', SPECIALIZATIONS, a.specializations, { min: 5, max: 5, label: 'Модули специализации', hint: 'Выберите ровно 5 модулей, которые вам интересны' })}
+      <div class="form-grid" style="margin-top:14px">
+        ${inputHtml('moduleExclude', 'Есть ли модуль, который вы точно НЕ хотите проходить', value('moduleExclude'), { required: false, textarea: true, rows: 2, placeholder: 'По желанию' })}
+        ${selectHtml('defaultSetConsent', 'Готовы ли вы, чтобы куратор предложил вам набор по умолчанию', { yes: 'Да, предложите набор по умолчанию', no: 'Нет, я хочу выбрать сам' }, value('defaultSetConsent'))}
+      </div>
+      <div class="lesson-note" style="margin-top:14px"><div class="t">Как формируется набор</div><div class="x">Куратор сверит ваш предварительный выбор с матрицей сегментов и предложит финальный набор из 5 модулей.</div></div>`),
+    stepHtml(9, STEP_TITLES[8], `<div class="form-grid">
+      ${selectHtml('referral', 'Как вы узнали о программе', REFERRAL, value('referral'), { required: false, placeholder: 'По желанию' })}
+      ${otherField('referralOther', 'referral', 'Другой источник', value('referralOther'))}
+      <div class="span-2">${inputHtml('curatorQuestions', 'Есть ли у вас вопросы к куратору', value('curatorQuestions'), { required: false, textarea: true, rows: 3, placeholder: 'По желанию' })}</div>
+    </div>
+    <label class="consent-line"><input type="checkbox" name="consentPersonalData" required ${a.consentPersonalData ? 'checked' : ''}><span>Согласен на обработку персональных данных *</span></label>
+    <label class="consent-line"><input type="checkbox" name="consentMarketing" ${a.consentMarketing ? 'checked' : ''}><span>Согласен на получение информационных рассылок</span></label>`)
+  ];
+
   return `<div class="page-head">
       <div>
         <div class="eyebrow">${icon('clipboard', 13)} Поступление в ICMC</div>
-        <div class="h1">Анкета слушателя</div>
-        <div class="sub">Программы ICMC созданы для собственников бизнеса. Ответьте на несколько вопросов о бизнесе — мы определим ваш сегмент, подберём модули и сформируем персональное задание для старта.</div>
+        <div class="h1">Анкета при поступлении на программу MBA</div>
+        <div class="sub">Программы ICMC созданы для собственников бизнеса. Анкета занимает 15–20 минут: она поможет определить сегмент, подобрать модули и подготовить персональные задания. Все вопросы со звёздочкой обязательны.</div>
       </div>
       <div class="row wrap"><a class="btn btn-ghost" href="#/dashboard">${icon('arrow-left', 14)} В кабинет</a></div>
     </div>
     <div class="onboarding-layout">
-      <form class="card card-pad onboarding-form" id="onboarding-form">
-        <div class="onboarding-step"><span>01</span><div><b>Вы и бизнес</b><div class="tiny muted">Сегмент определяется по роли, стадии и целям.</div></div></div>
-        <div class="form-grid">
-          ${fieldSelect('role', 'Ваша роль', ROLES, a.role, 'Выберите роль')}
-          ${fieldSelect('stage', 'Стадия бизнеса', STAGES, a.stage, 'Выберите стадию')}
-          <div class="field"><label>Сфера бизнеса</label><input class="input" name="industry" value="${esc(a.industry || '')}" placeholder="Например, услуги, производство, IT" /></div>
-          <div class="field"><label>Размер команды</label><select class="select" name="teamSize">
-            <option value="">Выберите</option>
-            ${[['1', '1 человек'], ['2-10', '2–10 человек'], ['11-50', '11–50 человек'], ['51-200', '51–200 человек'], ['200+', '200+ человек']].map(([v, t]) => `<option value="${v}" ${a.teamSize === v ? 'selected' : ''}>${t}</option>`).join('')}
-          </select></div>
-          <div class="field"><label>Сколько лет бизнесу</label><select class="select" name="businessAge">
-            <option value="">Выберите</option>
-            ${['до 1 года', '1–3 года', '3–5 лет', 'более 5 лет'].map((v) => `<option value="${v}" ${a.businessAge === v ? 'selected' : ''}>${v}</option>`).join('')}
-          </select></div>
+      <form class="card card-pad onboarding-form" id="onboarding-form" novalidate>
+        <div class="survey-top">
+          <div class="survey-progress"><i id="survey-progress-bar"></i></div>
+          <div class="between small muted"><span id="survey-step-label">Шаг 1 из 9</span><span>Обязательные вопросы отмечены *</span></div>
         </div>
-
-        <div class="onboarding-step" style="margin-top:24px"><span>02</span><div><b>Цели обучения</b><div class="tiny muted">Можно выбрать несколько — от них зависят рекомендации по модулям.</div></div></div>
-        <div class="check-grid">${goalButtons}</div>
-
-        <div class="onboarding-step" style="margin-top:24px"><span>03</span><div><b>Контекст и программа</b><div class="tiny muted">Это поможет сгенерировать индивидуальное задание.</div></div></div>
-        <div class="form-grid">
-          <div class="field span-2"><label>Что важно изменить в бизнесе?</label><textarea class="textarea" name="pain" rows="3" placeholder="Коротко опишите главный вызов или задачу на ближайшие месяцы">${esc(a.pain || '')}</textarea></div>
-          <div class="field"><label>Программа</label><select class="select" name="programId">
-            <option value="">Без привязки к программе</option>
-            ${programs.map((p) => `<option value="${p.id}" ${String(pre.programId) === String(p.id) ? 'selected' : ''}>${esc(p.title)}</option>`).join('')}
-          </select></div>
-          <div class="field"><label>Курс (если поступаете на отдельный курс)</label><select class="select" name="courseId">
-            <option value="">Не выбран</option>
-            ${courses.map((c) => `<option value="${c.id}" ${String(pre.courseId) === String(c.id) ? 'selected' : ''}>${esc(c.title)}</option>`).join('')}
-          </select></div>
-        </div>
-        <div class="between wrap" style="margin-top:20px">
-          <span class="tiny muted">Данные видны только вам и команде школы.</span>
-          <button class="btn btn-primary" type="submit">${icon('sparkles', 15)} Сформировать маршрут</button>
+        ${sections.join('')}
+        <div class="survey-nav">
+          <button class="btn btn-ghost" type="button" data-survey-prev>${icon('arrow-left', 14)} Назад</button>
+          <button class="btn btn-primary" type="button" data-survey-next>Далее ${icon('arrow-right', 14)}</button>
+          <button class="btn btn-primary" type="submit" data-survey-submit hidden>${icon('sparkles', 15)} Сформировать маршрут</button>
         </div>
       </form>
       <aside class="onboarding-side">
         <div class="card card-pad">
-          <div class="card-title">${icon('layers', 18)} Что вы получите</div>
-          <div class="onboarding-benefit">${icon('users', 16)}<div><b>Ваш сегмент</b><span>Школа увидит, кто вы: собственник, основатель, топ-менеджер или руководитель трансформации.</span></div></div>
-          <div class="onboarding-benefit">${icon('book-open', 16)}<div><b>Подбор модулей</b><span>Рекомендации по курсам и порядку обучения под ваши цели.</span></div></div>
-          <div class="onboarding-benefit">${icon('edit', 16)}<div><b>Персональное задание</b><span>Практика на вашем бизнесе — с учётом отрасли, стадии и целей.</span></div></div>
+          <div class="card-title">${icon('layers', 18)} Как используется анкета</div>
+          <div class="onboarding-benefit">${icon('users', 16)}<div><b>Сегментация</b><span>Ответы 6.1, 6.2 и 6.3 определяют сегмент: операционщик, рост или трансформатор.</span></div></div>
+          <div class="onboarding-benefit">${icon('book-open', 16)}<div><b>Подбор модулей</b><span>Выбор в блоке 8 и согласие на набор по умолчанию ложатся в основу финального набора из 5 модулей.</span></div></div>
+          <div class="onboarding-benefit">${icon('edit', 16)}<div><b>Индивидуальные задания</b><span>Отрасль, выручка, структура, проблема и финансы используются в заданиях каждого модуля.</span></div></div>
+          <div class="onboarding-benefit">${icon('chat', 16)}<div><b>Подготовка куратора</b><span>Ответы помогают куратору подготовиться к первому разговору.</span></div></div>
         </div>
         <div class="card card-pad" style="margin-top:14px">
-          <div class="small muted" style="line-height:1.65">Анкета — часть поступления. Заполните её один раз; позже можно изменить ответы и пересобрать маршрут.</div>
+          <div class="small muted" style="line-height:1.65">Данные не передаются третьим лицам и используются только для организации обучения. Анкету можно заполнить один раз и позже изменить.</div>
         </div>
       </aside>
     </div>`;
 }
 
+function showStep(form, step) {
+  const steps = qsa('.survey-step', form);
+  steps.forEach((section) => section.classList.toggle('hidden', Number(section.dataset.step) !== step));
+  const label = qs('#survey-step-label', form);
+  const bar = qs('#survey-progress-bar', form);
+  if (label) label.textContent = `Шаг ${step} из ${steps.length}`;
+  if (bar) bar.style.width = `${Math.round((step / steps.length) * 100)}%`;
+  const prev = qs('[data-survey-prev]', form);
+  const next = qs('[data-survey-next]', form);
+  const submit = qs('[data-survey-submit]', form);
+  if (prev) prev.hidden = step === 1;
+  if (next) next.hidden = step === steps.length;
+  if (submit) submit.hidden = step !== steps.length;
+  form.dataset.step = String(step);
+  form.scrollIntoView({ block: 'start', behavior: 'smooth' });
+}
+
+function syncOtherFields(form) {
+  qsa('[data-other-for]', form).forEach((input) => {
+    const select = form.elements[input.dataset.otherFor];
+    const active = select && select.value === 'other';
+    input.required = active;
+    const field = input.closest('[data-other-field]');
+    if (field) field.classList.toggle('hidden', !active);
+  });
+  qsa('[data-other-check]', form).forEach((input) => {
+    const checked = form.querySelector(`input[name="${input.dataset.otherCheck}"][value="other"]:checked`);
+    input.required = !!checked;
+    const field = input.closest('[data-other-check-field]');
+    if (field) field.classList.toggle('hidden', !checked);
+  });
+}
+
+function validateStep(form, stepEl, { silent = false } = {}) {
+  for (const el of stepEl.querySelectorAll('input[required], select[required], textarea[required]')) {
+    if (!el.checkValidity()) {
+      el.reportValidity();
+      if (!silent) toast('Заполните обязательные поля шага', 'error');
+      return false;
+    }
+  }
+  for (const group of stepEl.querySelectorAll('[data-check-group]')) {
+    const checked = group.querySelectorAll('input[type=checkbox]:checked').length;
+    const min = Number(group.dataset.min || 0);
+    const max = Number(group.dataset.max || 99);
+    if (checked < min || checked > max) {
+      const label = group.dataset.label || 'поле';
+      toast(`«${label}»: выберите ${min === max ? min : `от ${min} до ${max}`} вариантов`, 'error');
+      return false;
+    }
+  }
+  return true;
+}
+
+function answersFromForm(form) {
+  const fd = new FormData(form);
+  const list = (name) => fd.getAll(name);
+  return {
+    fullName: fd.get('fullName') || '',
+    phone: fd.get('phone') || '',
+    email: fd.get('email') || '',
+    city: fd.get('city') || '',
+    preferredContact: fd.get('preferredContact') || '',
+    companyName: fd.get('companyName') || '',
+    industry: fd.get('industry') || '',
+    industryOther: fd.get('industryOther') || '',
+    businessYears: fd.get('businessYears') || '',
+    revenue: fd.get('revenue') || '',
+    headcount: fd.get('headcount') || '',
+    structure: fd.get('structure') || '',
+    structureOther: fd.get('structureOther') || '',
+    geography: fd.get('geography') || '',
+    ownership: fd.get('ownership') || '',
+    partners: fd.get('partners') || '',
+    ownerRole: fd.get('ownerRole') || '',
+    ownerRoleOther: fd.get('ownerRoleOther') || '',
+    opsTime: fd.get('opsTime') || '',
+    delegation: fd.get('delegation') || '',
+    hiredDirector: fd.get('hiredDirector') || '',
+    decisions: fd.get('decisions') || '',
+    decisionsOther: fd.get('decisionsOther') || '',
+    pains: list('pains'),
+    painsOther: fd.get('painsOther') || '',
+    mainProblem: fd.get('mainProblem') || '',
+    tried: fd.get('tried') || '',
+    obstacles: fd.get('obstacles') || '',
+    reporting: fd.get('reporting') || '',
+    regularCounts: list('regularCounts'),
+    countsOther: fd.get('countsOther') || '',
+    financialModel: fd.get('financialModel') || '',
+    financeOwner: fd.get('financeOwner') || '',
+    financeOther: fd.get('financeOther') || '',
+    breakEven: fd.get('breakEven') || '',
+    mainGoal: fd.get('mainGoal') || '',
+    mainGoalOther: fd.get('mainGoalOther') || '',
+    goalResult: fd.get('goalResult') || '',
+    goalResultOther: fd.get('goalResultOther') || '',
+    approach: fd.get('approach') || '',
+    goal2027: fd.get('goal2027') || '',
+    firstChange: fd.get('firstChange') || '',
+    priorLearning: fd.get('priorLearning') || '',
+    priorLearningOther: fd.get('priorLearningOther') || '',
+    liked: fd.get('liked') || '',
+    disliked: fd.get('disliked') || '',
+    format: fd.get('format') || '',
+    hours: fd.get('hours') || '',
+    specializations: list('specializations'),
+    moduleExclude: fd.get('moduleExclude') || '',
+    defaultSetConsent: fd.get('defaultSetConsent') || '',
+    referral: fd.get('referral') || '',
+    referralOther: fd.get('referralOther') || '',
+    curatorQuestions: fd.get('curatorQuestions') || '',
+    consentPersonalData: form.elements.consentPersonalData?.checked === true,
+    consentMarketing: form.elements.consentMarketing?.checked === true
+  };
+}
+
 function renderForm(root, ctx, data) {
   root.innerHTML = formHtml(data, ctx);
-  qs('#onboarding-form', root).addEventListener('submit', async (e) => {
+  const form = qs('#onboarding-form', root);
+  showStep(form, 1);
+  syncOtherFields(form);
+  form.addEventListener('change', (e) => {
+    if (e.target.matches('select, input[type="checkbox"]')) syncOtherFields(form);
+  });
+  qs('[data-survey-next]', form).addEventListener('click', () => {
+    const current = Number(form.dataset.step);
+    const stepEl = qs(`.survey-step[data-step="${current}"]`, form);
+    if (!validateStep(form, stepEl)) return;
+    showStep(form, current + 1);
+  });
+  qs('[data-survey-prev]', form).addEventListener('click', () => {
+    const current = Number(form.dataset.step);
+    if (current > 1) showStep(form, current - 1);
+  });
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const form = e.currentTarget;
-    const fd = new FormData(form);
-    const goals = [...form.querySelectorAll('input[name=goals]:checked')].map((input) => input.value);
-    if (!fd.get('role') || !fd.get('stage')) return toast('Выберите роль и стадию бизнеса', 'error');
-    if (!goals.length) return toast('Выберите хотя бы одну цель обучения', 'error');
-    const btn = form.querySelector('button[type=submit]');
+    const steps = qsa('.survey-step', form);
+    for (const stepEl of steps) {
+      if (!validateStep(form, stepEl, { silent: true })) {
+        showStep(form, Number(stepEl.dataset.step));
+        toast('Проверьте обязательные поля на этом шаге', 'error');
+        return;
+      }
+    }
+    const btn = qs('[data-survey-submit]', form);
     btn.setAttribute('aria-busy', 'true');
     try {
       const result = await post('/api/onboarding', {
-        programId: fd.get('programId') ? Number(fd.get('programId')) : null,
-        courseId: fd.get('courseId') ? Number(fd.get('courseId')) : null,
-        answers: {
-          role: fd.get('role'),
-          stage: fd.get('stage'),
-          industry: fd.get('industry'),
-          teamSize: fd.get('teamSize'),
-          businessAge: fd.get('businessAge'),
-          goals,
-          pain: fd.get('pain')
-        }
+        programId: Number(form.elements.programId?.value) || null,
+        courseId: Number(form.elements.courseId?.value) || null,
+        answers: answersFromForm(form)
       });
-      toast('Сегмент определён, рекомендации готовы', 'success');
+      toast('Анкета сохранена: сегмент и рекомендации сформированы', 'success');
       renderResult(root, ctx, { ...data, ...result });
     } catch (err) {
       toast(err.message, 'error');
@@ -169,50 +430,51 @@ function renderForm(root, ctx, data) {
 
 function renderResult(root, ctx, data, { canRetake = false } = {}) {
   const s = data.survey;
-  const answers = s.answers || {};
+  const d = s.display || {};
   const program = (data.programs || []).find((p) => p.id === s.programId);
   const course = (data.courses || []).find((c) => c.id === s.courseId);
-  const goalLabels = (answers.goals || []).map((goal) => GOALS[goal]).filter(Boolean);
+  const specs = d.specializations || '';
   root.innerHTML = `<div class="page-head">
       <div>
-        <div class="eyebrow">${icon('sparkles', 13)} Маршрут сформирован</div>
-        <div class="h1">Ваш сегмент и рекомендации</div>
-        <div class="sub">Ответы сохранены. На основе анкеты школа подобрала модули и персональные задания.</div>
+        <div class="eyebrow">${icon('sparkles', 13)} Анкета заполнена</div>
+        <div class="h1">Сегмент, рекомендации и материал для куратора</div>
+        <div class="sub">Ответы сохранены. Рекомендованный набор предварительный: куратор сверит его с матрицей сегментов.</div>
       </div>
       <div class="row wrap"><a class="btn btn-ghost" href="#/dashboard">${icon('arrow-left', 14)} В кабинет</a>${canRetake ? `<button class="btn btn-ghost" id="retake-survey">${icon('edit', 14)} Изменить анкету</button>` : ''}</div>
     </div>
     <div class="onboarding-result">
       <div class="card card-pad segment-card">
-        <div class="segment-icon">${icon(SEGMENT_ICON[s.segment] || 'user', 24)}</div>
+        <div class="segment-icon">${icon(SEGMENT_ICON[s.segment] || 'compass', 24)}</div>
         <div class="grow">
           <div class="eyebrow">Ваш сегмент</div>
           <div class="h2" style="margin-top:8px">${esc(s.segmentLabel)}</div>
           <div class="small muted" style="margin-top:8px;line-height:1.65">${esc(s.segmentDescription || '')}</div>
-          <div class="row wrap" style="margin-top:14px">${goalLabels.map((goal) => `<span class="chip cyan">${esc(goal)}</span>`).join('')}${answers.stage ? `<span class="chip">${esc(STAGES[answers.stage] || answers.stage)}</span>` : ''}${answers.industry ? `<span class="chip">${esc(answers.industry)}</span>` : ''}</div>
+          <div class="row wrap" style="margin-top:14px"><span class="chip cyan">${esc(d.mainGoal || '')}</span><span class="chip">${esc(d.revenue || '')}</span><span class="chip">${esc(d.industry || '')}</span></div>
         </div>
       </div>
 
       <div class="dash-grid" style="margin-top:18px">
         <div class="dash-col">
           <div class="card card-pad">
-            <div class="card-head"><div><div class="card-title">${icon('book-open', 18)} Рекомендованные модули</div><div class="card-sub">${s.recommendedCourses.length ? 'Начните с этих курсов — они ближе всего к вашим целям' : 'В каталоге пока нет опубликованных курсов'}</div></div></div>
+            <div class="card-head"><div><div class="card-title">${icon('book-open', 18)} Рекомендованный набор модулей</div><div class="card-sub">${s.recommendedCourses.length ? 'Предварительный набор из 5 модулей — куратор сверит его с сегментом' : 'В каталоге пока нет опубликованных курсов'}</div></div></div>
+            ${specs ? `<div class="tiny muted" style="margin-bottom:10px">Ваш выбор: ${esc(specs)}</div>` : ''}
             ${s.recommendedCourses.length ? `<div class="program-list">${s.recommendedCourses.map((c) => `<a class="onboarding-rec" href="#/course/${esc(c.slug)}">
               <div class="program-color" style="--c:#22D3EE">${icon('book-open', 17)}</div>
-              <div class="grow"><b>${esc(c.title)}</b><div class="tiny muted" style="margin-top:3px">${esc(c.category || 'Курс')} · ${esc(c.reason)}</div></div>
+              <div class="grow"><b>${esc(c.title)}</b><div class="tiny muted" style="margin-top:3px">${esc(c.reason)}</div></div>
               ${icon('chevron-right', 16)}
             </a>`).join('')}</div>` : emptyState('book-open', 'Курсы ещё загружаются', 'После публикации новых курсов рекомендации появятся здесь.')}
           </div>
         </div>
         <div class="dash-col">
           <div class="card card-pad">
-            <div class="card-title">${icon('edit', 18)} Ваше персональное задание</div>
+            <div class="card-title">${icon('edit', 18)} Персональное задание</div>
             <div class="onboarding-prompt">${esc(s.generalAssignment || '')}</div>
-            ${s.personalAssignments?.length ? `<div class="tiny muted" style="margin-top:14px">Персональные версии заданий уже привязаны к рекомендованным модулям — они появятся внутри курсов.</div>` : ''}
+            ${s.personalAssignments?.length ? `<div class="tiny muted" style="margin-top:14px">Персональные версии заданий привязаны к рекомендованным модулям и появятся внутри курсов.</div>` : ''}
           </div>
           <div class="card card-pad" style="margin-top:14px">
             <div class="card-title">${icon('compass', 18)} Следующий шаг</div>
             ${program ? `<a class="btn btn-primary btn-block" href="#/program/${esc(program.slug)}">${icon('layers', 15)} Открыть программу</a>` : course ? `<a class="btn btn-primary btn-block" href="#/course/${esc(course.slug)}">${icon('book-open', 15)} Открыть курс</a>` : `<a class="btn btn-primary btn-block" href="#/catalog">${icon('compass', 15)} Перейти в каталог</a>`}
-            <div class="tiny muted" style="margin-top:10px">Если хотите изменить ответы — нажмите «Изменить анкету».</div>
+            <div class="tiny muted" style="margin-top:10px">Куратор подготовит рекомендации к первому разговору.</div>
           </div>
         </div>
       </div>

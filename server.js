@@ -371,86 +371,327 @@ const safeJson = (value, fallback = null) => {
 
 // ─────────────────────────────── анкета поступления ───────────────────────────────
 const ONBOARDING_SEGMENTS = {
-  owner_smb: {
-    label: 'Собственник малого бизнеса',
-    description: 'Вы сами управляете бизнесом и хотите выстроить систему, финансы и команду без лишней бюрократии.'
+  A: {
+    label: 'Сегмент A · Операционщик',
+    description: 'Вы хотите навести порядок в цифрах и процессах, перестать быть узким горлышком и оптимизировать то, что уже работает.'
   },
-  owner_growth: {
-    label: 'Собственник растущего бизнеса',
-    description: 'Бизнес уже работает, и задача — масштабировать его, не потеряв качество и управляемость.'
+  B: {
+    label: 'Сегмент B · Рост',
+    description: 'Вы хотите масштабировать бизнес, построить систему управления без ручного участия и умножить то, что уже работает.'
   },
-  owner_transform: {
-    label: 'Собственник в трансформации',
-    description: 'Вы меняете продукт, процессы или рынок и ищете способ провести изменения через команду.'
+  C: {
+    label: 'Сегмент C · Трансформатор',
+    description: 'Вы хотите изменить бизнес-модель, пересобрать продукт и управление под новые рынки и технологии.'
   },
-  startup_founder: {
-    label: 'Основатель стартапа',
-    description: 'Нужно проверить гипотезу, собрать MVP и выйти на первые повторяемые продажи.'
-  },
-  top_manager: {
-    label: 'Топ-менеджер',
-    description: 'Вы отвечаете за направление или функцию и хотите принимать решения на языке бизнеса и метрик.'
+  hybrid: {
+    label: 'Гибрид · нужен разбор куратора',
+    description: 'Ответы по целям не совпали. Куратор проведёт разбор и предложит гибридный набор модулей.'
   }
 };
 
-const ONBOARDING_STAGES = {
-  idea: 'Запуск / идея',
-  launch: 'Выход на рынок',
-  growth: 'Рост и масштабирование',
-  transformation: 'Трансформация',
-  maturity: 'Зрелый бизнес'
+const ONBOARDING_INDUSTRIES = {
+  horeca: 'HoReCa',
+  hotels: 'Отели и глэмпинги',
+  retail: 'Ритейл',
+  services: 'Услуги',
+  manufacturing: 'Производство',
+  other: 'Другое'
+};
+const ONBOARDING_YEARS = {
+  'lt1': 'менее 1 года',
+  '1-3': '1–3 года',
+  '3-5': '3–5 лет',
+  '5-10': '5–10 лет',
+  'gt10': 'более 10 лет'
+};
+const ONBOARDING_REVENUE = {
+  'lt30': 'до 30 млн ₽',
+  '30-100': '30–100 млн ₽',
+  '100-300': '100–300 млн ₽',
+  '300-500': '300–500 млн ₽',
+  'gt500': 'более 500 млн ₽'
+};
+const ONBOARDING_HEADCOUNT = {
+  'lt10': 'до 10',
+  '10-50': '10–50',
+  '50-100': '50–100',
+  '100-200': '100–200',
+  'gt200': 'более 200'
+};
+const ONBOARDING_STRUCTURE = {
+  single: 'одна точка',
+  multiple: 'несколько точек',
+  network: 'сеть',
+  directions: 'несколько направлений',
+  other: 'другое'
+};
+const ONBOARDING_GEOGRAPHY = {
+  city: 'один город',
+  cities: 'несколько городов',
+  region: 'регион',
+  regions: 'несколько регионов',
+  international: 'международный рынок'
+};
+const ONBOARDING_OWNERSHIP = { '100': '100%', more50: 'более 50%', '25-50': '25–50%', less25: 'менее 25%' };
+const ONBOARDING_PARTNERS = { no: 'нет', one: 'да, один', several: 'да, несколько' };
+const ONBOARDING_OWNER_ROLE = {
+  operator: 'собственник-операционщик (управляю сам)',
+  strategist: 'собственник-стратег (управляет наёмный директор)',
+  investor: 'собственник-инвестор (не участвую в операционке)',
+  other: 'другое'
+};
+const ONBOARDING_OPS_TIME = { 'lt20': 'менее 20%', '20-50': '20–50%', '50-80': '50–80%', 'gt80': 'более 80%' };
+const ONBOARDING_HIRED = { no: 'нет', control: 'да, но я контролирую каждый шаг', autonomous: 'да, работает самостоятельно' };
+const ONBOARDING_DECISIONS = { intuition: 'на интуиции', reports: 'на основе отчётов', data: 'на основе данных и расчётов', other: 'другое' };
+const ONBOARDING_PAINS = {
+  money_leak: 'не понимаю, куда уходят деньги',
+  cannot_step_away: 'не могу отойти от бизнеса',
+  scale: 'не знаю, как масштабироваться',
+  managers: 'не могу найти и удержать руководителей',
+  numbers: 'не понимаю цифр отчётности',
+  old_model: 'бизнес-модель устарела',
+  profit: 'не хватает прибыли',
+  competition: 'высокая конкуренция',
+  staff: 'кадровый дефицит',
+  other: 'другое'
+};
+const ONBOARDING_REPORTING = { none: 'нет', irregular: 'есть, но нерегулярная', regular: 'есть, регулярная', unclear: 'есть, но не понимаю её' };
+const ONBOARDING_COUNTS = {
+  revenue: 'выручка',
+  profit: 'прибыль',
+  cashflow: 'денежный поток',
+  cost: 'себестоимость',
+  margin: 'маржа',
+  budget: 'бюджет',
+  nothing: 'ничего не считаю регулярно',
+  other: 'другое'
+};
+const ONBOARDING_FIN_MODEL = { no: 'нет', excel: 'есть в Excel', software: 'есть в специальной программе', unknown: 'не знаю, что это' };
+const ONBOARDING_FIN_OWNER = { self: 'я сам', accountant: 'бухгалтер', cfo: 'финансовый директор', external: 'внешняя компания', other: 'другое' };
+const ONBOARDING_BREAKEVEN = { yes: 'да', no: 'нет', approx: 'примерно' };
+const ONBOARDING_MAIN_GOAL = { order: 'навести порядок в цифрах и процессах', scale: 'масштабироваться', model: 'изменить бизнес-модель', other: 'другое' };
+const ONBOARDING_GOAL_RESULT = { bottleneck: 'перестать быть узким горлышком', system: 'система управления без меня', new_model: 'новая бизнес-модель', other: 'другое' };
+const ONBOARDING_APPROACH = { optimize: 'оптимизировать то, что есть', multiply: 'умножить то, что есть', rebuild: 'пересобрать то, что есть' };
+const ONBOARDING_LEARNING = { none: 'нет', short: 'короткие курсы', long: 'длинные программы', mba: 'MBA', other: 'другое' };
+const ONBOARDING_FORMAT = { online: 'онлайн', offline: 'офлайн', hybrid: 'гибрид', intensives: 'короткие интенсивы', long: 'длительные программы' };
+const ONBOARDING_HOURS = { '4-6': '4–6', '6-8': '6–8', '8-10': '8–10', 'gt10': 'более 10' };
+const ONBOARDING_SPECIALIZATIONS = {
+  growth: 'Масштабирование и рост',
+  digital: 'Цифровая трансформация',
+  export: 'Международный бизнес и экспорт',
+  marketing: 'Маркетинг и продвижение',
+  legal: 'Правовые аспекты бизнеса',
+  product: 'Управление продуктом и запуск новых направлений',
+  projects: 'Проектное управление',
+  english: 'Деловой английский'
+};
+const ONBOARDING_REFERRAL = { recommendation: 'рекомендация', search: 'поиск', social: 'соцсети', ads: 'реклама', partner: 'партнёр', other: 'другое' };
+const ONBOARDING_CONTACTS = { phone: 'телефон', email: 'email', messenger: 'мессенджер' };
+const SPECIALIZATION_KEYWORDS = {
+  growth: ['рост', 'масштаб', 'стратег'],
+  digital: ['цифр', 'трансформац', 'ai', 'данн', 'инновац'],
+  export: ['международ', 'экспорт', 'внешнеэконом'],
+  marketing: ['маркет', 'продвиж', 'продаж', 'клиент'],
+  legal: ['прав', 'юрид', 'налог', 'риск'],
+  product: ['продукт', 'product', 'запуск', 'гипотез'],
+  projects: ['проект', 'agile', 'scrum', 'pm'],
+  english: ['англ', 'english']
+};
+const SEGMENT_DEFAULT_SPECIALIZATIONS = {
+  A: ['projects', 'marketing', 'legal', 'product', 'english'],
+  B: ['growth', 'marketing', 'product', 'projects', 'english'],
+  C: ['digital', 'export', 'product', 'growth', 'legal'],
+  hybrid: ['growth', 'digital', 'marketing', 'product', 'projects']
 };
 
-const ONBOARDING_ROLES = {
-  owner: 'Собственник бизнеса',
-  coowner: 'Совладелец / партнёр',
-  founder: 'Основатель стартапа',
-  ceo: 'Генеральный директор',
-  top_manager: 'Топ-менеджер / руководитель направления',
-  other: 'Руководитель проекта'
-};
+function onboardingText(value, max = 1000) {
+  return String(value ?? '').trim().slice(0, max);
+}
 
-const ONBOARDING_GOALS = {
-  strategy: { label: 'Стратегия и рост', keywords: ['стратег', 'рост', 'масштаб', 'рынок', 'конкурент', 'бизнес-модель'] },
-  finance: { label: 'Финансы и экономика', keywords: ['финанс', 'эконом', 'бюджет', 'инвест', 'деньг', 'юнит'] },
-  marketing: { label: 'Маркетинг и продажи', keywords: ['маркет', 'продаж', 'клиент', 'бренд', 'воронк', 'коммуникац'] },
-  team: { label: 'Команда и HR', keywords: ['команд', 'персонал', 'hr', 'люди', 'лидер', 'soft', 'найм', 'мотивац'] },
-  operations: { label: 'Операции и процессы', keywords: ['операц', 'процесс', 'автоматиз', 'lean', 'цепочк', 'эффективност'] },
-  digital: { label: 'Цифровая трансформация и AI', keywords: ['цифр', 'инновац', 'ai', 'искусственн', 'данн', 'автоматиз', 'технолог'] },
-  product: { label: 'Продукт', keywords: ['продукт', 'product', 'исследован', 'гипотез', 'метрик', 'mvp'] },
-  projects: { label: 'Проектное управление', keywords: ['проект', 'agile', 'scrum', 'pm', 'планирован'] },
-  legal: { label: 'Право и риски', keywords: ['прав', 'юрид', 'договор', 'налог', 'риск', 'комплаенс'] },
-  english: { label: 'Деловой английский', keywords: ['англ', 'english', 'язык', 'международ'] }
-};
+function onboardingRequiredText(answers, field, label, max = 1000) {
+  const value = onboardingText(answers[field], max);
+  if (!value) throw new HttpError(400, `Заполните поле «${label}»`);
+  answers[field] = value;
+  return value;
+}
 
-function onboardingSegment(answers) {
-  if (answers.role === 'founder') return 'startup_founder';
-  if (answers.role === 'ceo' || answers.role === 'top_manager') return 'top_manager';
-  if (answers.role === 'owner' || answers.role === 'coowner') {
-    if (answers.stage === 'transformation') return 'owner_transform';
-    if (answers.stage === 'growth' || answers.stage === 'maturity') return 'owner_growth';
-    return 'owner_smb';
+function onboardingRequiredChoice(answers, field, options, label) {
+  const value = onboardingText(answers[field], 80);
+  if (!value || !Object.prototype.hasOwnProperty.call(options, value)) {
+    throw new HttpError(400, `Выберите значение в поле «${label}»`);
   }
-  return 'owner_smb';
+  answers[field] = value;
+  return value;
+}
+
+function onboardingMulti(answers, field, options, label, min, max) {
+  const list = Array.isArray(answers[field]) ? [...new Set(answers[field].map((x) => onboardingText(x, 80)))] : [];
+  const valid = list.filter((value) => Object.prototype.hasOwnProperty.call(options, value));
+  if (valid.length < min || valid.length > max) {
+    throw new HttpError(400, `В поле «${label}» выберите от ${min} до ${max} вариантов`);
+  }
+  answers[field] = valid;
+  return valid;
 }
 
 function normalizeOnboardingAnswers(input = {}) {
-  const role = Object.prototype.hasOwnProperty.call(ONBOARDING_ROLES, input.role) ? input.role : '';
-  const stage = Object.prototype.hasOwnProperty.call(ONBOARDING_STAGES, input.stage) ? input.stage : '';
-  const goals = Array.isArray(input.goals)
-    ? [...new Set(input.goals)].filter((goal) => Object.prototype.hasOwnProperty.call(ONBOARDING_GOALS, goal))
-    : [];
-  if (!role) throw new HttpError(400, 'Выберите вашу роль в бизнесе');
-  if (!stage) throw new HttpError(400, 'Выберите стадию бизнеса');
-  if (!goals.length) throw new HttpError(400, 'Выберите хотя бы одну цель обучения');
+  const a = {
+    fullName: onboardingText(input.fullName, 160),
+    phone: onboardingText(input.phone, 80),
+    email: onboardingText(input.email, 160).toLowerCase(),
+    city: onboardingText(input.city, 120),
+    preferredContact: onboardingText(input.preferredContact, 40),
+    companyName: onboardingText(input.companyName, 200),
+    industry: onboardingText(input.industry, 80),
+    industryOther: onboardingText(input.industryOther, 200),
+    businessYears: onboardingText(input.businessYears, 80),
+    revenue: onboardingText(input.revenue, 80),
+    headcount: onboardingText(input.headcount, 80),
+    structure: onboardingText(input.structure, 80),
+    structureOther: onboardingText(input.structureOther, 200),
+    geography: onboardingText(input.geography, 80),
+    ownership: onboardingText(input.ownership, 80),
+    partners: onboardingText(input.partners, 80),
+    ownerRole: onboardingText(input.ownerRole, 80),
+    ownerRoleOther: onboardingText(input.ownerRoleOther, 200),
+    opsTime: onboardingText(input.opsTime, 80),
+    delegation: onboardingText(input.delegation, 1200),
+    hiredDirector: onboardingText(input.hiredDirector, 80),
+    decisions: onboardingText(input.decisions, 80),
+    decisionsOther: onboardingText(input.decisionsOther, 200),
+    pains: Array.isArray(input.pains) ? input.pains : [],
+    painsOther: onboardingText(input.painsOther, 300),
+    mainProblem: onboardingText(input.mainProblem, 1500),
+    tried: onboardingText(input.tried, 1200),
+    obstacles: onboardingText(input.obstacles, 1200),
+    reporting: onboardingText(input.reporting, 80),
+    regularCounts: Array.isArray(input.regularCounts) ? input.regularCounts : [],
+    countsOther: onboardingText(input.countsOther, 300),
+    financialModel: onboardingText(input.financialModel, 80),
+    financeOwner: onboardingText(input.financeOwner, 80),
+    financeOther: onboardingText(input.financeOther, 200),
+    breakEven: onboardingText(input.breakEven, 80),
+    mainGoal: onboardingText(input.mainGoal, 80),
+    mainGoalOther: onboardingText(input.mainGoalOther, 300),
+    goalResult: onboardingText(input.goalResult, 80),
+    goalResultOther: onboardingText(input.goalResultOther, 300),
+    approach: onboardingText(input.approach, 80),
+    goal2027: onboardingText(input.goal2027, 800),
+    firstChange: onboardingText(input.firstChange, 800),
+    priorLearning: onboardingText(input.priorLearning, 80),
+    priorLearningOther: onboardingText(input.priorLearningOther, 200),
+    liked: onboardingText(input.liked, 600),
+    disliked: onboardingText(input.disliked, 600),
+    format: onboardingText(input.format, 80),
+    hours: onboardingText(input.hours, 80),
+    specializations: Array.isArray(input.specializations) ? input.specializations : [],
+    moduleExclude: onboardingText(input.moduleExclude, 600),
+    defaultSetConsent: onboardingText(input.defaultSetConsent, 20),
+    referral: onboardingText(input.referral, 80),
+    referralOther: onboardingText(input.referralOther, 200),
+    curatorQuestions: onboardingText(input.curatorQuestions, 800),
+    consentPersonalData: input.consentPersonalData === true,
+    consentMarketing: input.consentMarketing === true
+  };
+
+  onboardingRequiredText(a, 'fullName', 'Фамилия, имя, отчество', 160);
+  onboardingRequiredText(a, 'phone', 'Телефон', 80);
+  onboardingRequiredText(a, 'email', 'Email', 160);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a.email)) throw new HttpError(400, 'Укажите корректный email');
+  onboardingRequiredText(a, 'city', 'Город', 120);
+  if (a.preferredContact && !Object.prototype.hasOwnProperty.call(ONBOARDING_CONTACTS, a.preferredContact)) a.preferredContact = '';
+  onboardingRequiredText(a, 'companyName', 'Название компании', 200);
+  onboardingRequiredChoice(a, 'industry', ONBOARDING_INDUSTRIES, 'Отрасль');
+  if (a.industry === 'other') onboardingRequiredText(a, 'industryOther', 'Другая отрасль', 200);
+  onboardingRequiredChoice(a, 'businessYears', ONBOARDING_YEARS, 'Сколько лет существует бизнес');
+  onboardingRequiredChoice(a, 'revenue', ONBOARDING_REVENUE, 'Выручка за последний год');
+  onboardingRequiredChoice(a, 'headcount', ONBOARDING_HEADCOUNT, 'Численность сотрудников');
+  onboardingRequiredChoice(a, 'structure', ONBOARDING_STRUCTURE, 'Структура бизнеса');
+  if (a.structure === 'other') onboardingRequiredText(a, 'structureOther', 'Другая структура бизнеса', 200);
+  onboardingRequiredChoice(a, 'geography', ONBOARDING_GEOGRAPHY, 'География');
+  onboardingRequiredChoice(a, 'ownership', ONBOARDING_OWNERSHIP, 'Ваша доля владения');
+  onboardingRequiredChoice(a, 'partners', ONBOARDING_PARTNERS, 'Есть ли партнёры по бизнесу');
+  onboardingRequiredChoice(a, 'ownerRole', ONBOARDING_OWNER_ROLE, 'Роль в бизнесе');
+  if (a.ownerRole === 'other') onboardingRequiredText(a, 'ownerRoleOther', 'Другая роль', 200);
+  onboardingRequiredChoice(a, 'opsTime', ONBOARDING_OPS_TIME, 'Время на операционную деятельность');
+  onboardingRequiredText(a, 'delegation', 'Что вы делаете сами, а что делегировано', 1200);
+  onboardingRequiredChoice(a, 'hiredDirector', ONBOARDING_HIRED, 'Есть ли наёмный директор');
+  onboardingRequiredChoice(a, 'decisions', ONBOARDING_DECISIONS, 'Как вы принимаете ключевые решения');
+  if (a.decisions === 'other') onboardingRequiredText(a, 'decisionsOther', 'Другой способ принимать решения', 200);
+  onboardingMulti(a, 'pains', ONBOARDING_PAINS, 'Главные проблемы', 3, 5);
+  if (a.pains.includes('other')) onboardingRequiredText(a, 'painsOther', 'Другая проблема', 300);
+  onboardingRequiredText(a, 'mainProblem', 'Главная проблема своими словами', 1500);
+  onboardingRequiredText(a, 'tried', 'Что уже пробовали', 1200);
+  onboardingRequiredText(a, 'obstacles', 'Что мешает решить проблему', 1200);
+  onboardingRequiredChoice(a, 'reporting', ONBOARDING_REPORTING, 'Управленческая отчётность');
+  const counts = onboardingMulti(a, 'regularCounts', ONBOARDING_COUNTS, 'Что вы считаете регулярно', 1, 10);
+  if (counts.includes('other')) onboardingRequiredText(a, 'countsOther', 'Другой регулярный показатель', 300);
+  onboardingRequiredChoice(a, 'financialModel', ONBOARDING_FIN_MODEL, 'Финансовая модель');
+  onboardingRequiredChoice(a, 'financeOwner', ONBOARDING_FIN_OWNER, 'Кто ведёт финансы');
+  if (a.financeOwner === 'other') onboardingRequiredText(a, 'financeOther', 'Кто ещё ведёт финансы', 200);
+  onboardingRequiredChoice(a, 'breakEven', ONBOARDING_BREAKEVEN, 'Точка безубыточности');
+  onboardingRequiredChoice(a, 'mainGoal', ONBOARDING_MAIN_GOAL, 'Что для вас сейчас главное');
+  if (a.mainGoal === 'other') onboardingRequiredText(a, 'mainGoalOther', 'Другая главная задача', 300);
+  onboardingRequiredChoice(a, 'goalResult', ONBOARDING_GOAL_RESULT, 'Результат через 12–18 месяцев');
+  if (a.goalResult === 'other') onboardingRequiredText(a, 'goalResultOther', 'Другой результат', 300);
+  onboardingRequiredChoice(a, 'approach', ONBOARDING_APPROACH, 'Что вам ближе');
+  onboardingRequiredText(a, 'goal2027', 'Цель на 2027 год', 800);
+  onboardingRequiredText(a, 'firstChange', 'Что хотите изменить в первую очередь', 800);
+  onboardingRequiredChoice(a, 'priorLearning', ONBOARDING_LEARNING, 'Бизнес-обучение ранее');
+  if (a.priorLearning === 'other') onboardingRequiredText(a, 'priorLearningOther', 'Другое обучение', 200);
+  onboardingRequiredChoice(a, 'format', ONBOARDING_FORMAT, 'Формат обучения');
+  onboardingRequiredChoice(a, 'hours', ONBOARDING_HOURS, 'Часы в неделю');
+  const specs = onboardingMulti(a, 'specializations', ONBOARDING_SPECIALIZATIONS, 'Модули специализации', 5, 5);
+  if (specs.length !== 5) throw new HttpError(400, 'В поле «Модули специализации» выберите ровно 5 вариантов');
+  onboardingRequiredChoice(a, 'defaultSetConsent', { yes: 'да', no: 'нет, я хочу выбрать сам' }, 'Согласие на набор по умолчанию');
+  if (a.referral && !Object.prototype.hasOwnProperty.call(ONBOARDING_REFERRAL, a.referral)) a.referral = '';
+  if (a.referral === 'other') onboardingRequiredText(a, 'referralOther', 'Другой источник', 200);
+  if (!a.consentPersonalData) throw new HttpError(400, 'Нужно согласие на обработку персональных данных');
+  return a;
+}
+
+function onboardingSegment(answers) {
+  const mapGoal = { order: 'A', scale: 'B', model: 'C' };
+  const mapResult = { bottleneck: 'A', system: 'B', new_model: 'C' };
+  const mapApproach = { optimize: 'A', multiply: 'B', rebuild: 'C' };
+  const marks = [mapGoal[answers.mainGoal], mapResult[answers.goalResult], mapApproach[answers.approach]];
+  if (marks.some((mark) => !mark)) return 'hybrid';
+  return marks.every((mark) => mark === marks[0]) ? marks[0] : 'hybrid';
+}
+
+function onboardingDisplay(answers) {
+  const list = (values, map) => (Array.isArray(values) ? values.map((value) => map[value] || value).join(', ') : '');
   return {
-    role,
-    stage,
-    goals,
-    industry: String(input.industry || '').trim().slice(0, 120),
-    teamSize: ['1', '2-10', '11-50', '51-200', '200+'].includes(String(input.teamSize)) ? String(input.teamSize) : '',
-    businessAge: ['до 1 года', '1–3 года', '3–5 лет', 'более 5 лет'].includes(String(input.businessAge)) ? String(input.businessAge) : '',
-    pain: String(input.pain || '').trim().slice(0, 1200)
+    ...answers,
+    preferredContact: ONBOARDING_CONTACTS[answers.preferredContact] || '',
+    industry: `${ONBOARDING_INDUSTRIES[answers.industry] || answers.industry || ''}${answers.industryOther ? ` (${answers.industryOther})` : ''}`,
+    businessYears: ONBOARDING_YEARS[answers.businessYears] || answers.businessYears || '',
+    revenue: ONBOARDING_REVENUE[answers.revenue] || answers.revenue || '',
+    headcount: ONBOARDING_HEADCOUNT[answers.headcount] || answers.headcount || '',
+    structure: `${ONBOARDING_STRUCTURE[answers.structure] || answers.structure || ''}${answers.structureOther ? ` (${answers.structureOther})` : ''}`,
+    geography: ONBOARDING_GEOGRAPHY[answers.geography] || answers.geography || '',
+    ownership: ONBOARDING_OWNERSHIP[answers.ownership] || answers.ownership || '',
+    partners: ONBOARDING_PARTNERS[answers.partners] || answers.partners || '',
+    ownerRole: `${ONBOARDING_OWNER_ROLE[answers.ownerRole] || answers.ownerRole || ''}${answers.ownerRoleOther ? ` (${answers.ownerRoleOther})` : ''}`,
+    opsTime: ONBOARDING_OPS_TIME[answers.opsTime] || answers.opsTime || '',
+    hiredDirector: ONBOARDING_HIRED[answers.hiredDirector] || answers.hiredDirector || '',
+    decisions: `${ONBOARDING_DECISIONS[answers.decisions] || answers.decisions || ''}${answers.decisionsOther ? ` (${answers.decisionsOther})` : ''}`,
+    pains: list(answers.pains, ONBOARDING_PAINS),
+    reporting: ONBOARDING_REPORTING[answers.reporting] || answers.reporting || '',
+    regularCounts: list(answers.regularCounts, ONBOARDING_COUNTS),
+    financialModel: ONBOARDING_FIN_MODEL[answers.financialModel] || answers.financialModel || '',
+    financeOwner: `${ONBOARDING_FIN_OWNER[answers.financeOwner] || answers.financeOwner || ''}${answers.financeOther ? ` (${answers.financeOther})` : ''}`,
+    breakEven: ONBOARDING_BREAKEVEN[answers.breakEven] || answers.breakEven || '',
+    mainGoal: ONBOARDING_MAIN_GOAL[answers.mainGoal] || answers.mainGoal || '',
+    goalResult: ONBOARDING_GOAL_RESULT[answers.goalResult] || answers.goalResult || '',
+    approach: ONBOARDING_APPROACH[answers.approach] || answers.approach || '',
+    priorLearning: ONBOARDING_LEARNING[answers.priorLearning] || answers.priorLearning || '',
+    format: ONBOARDING_FORMAT[answers.format] || answers.format || '',
+    hours: ONBOARDING_HOURS[answers.hours] || answers.hours || '',
+    specializations: list(answers.specializations, ONBOARDING_SPECIALIZATIONS),
+    referral: ONBOARDING_REFERRAL[answers.referral] || answers.referral || '',
+    consentPersonalData: !!answers.consentPersonalData,
+    consentMarketing: !!answers.consentMarketing
   };
 }
 
@@ -474,42 +715,57 @@ function buildOnboarding(answers, programId, courseId) {
     candidates = db.prepare("SELECT * FROM courses WHERE status = 'published' ORDER BY sort, id").all();
   }
 
-  const goalTexts = answers.goals.map((goal) => ONBOARDING_GOALS[goal]);
+  const selectedSpecs = answers.specializations;
   const scored = candidates.map((course, index) => {
     const haystack = `${course.title} ${course.subtitle || ''} ${course.category || ''} ${course.tags || ''} ${course.description || ''}`.toLowerCase();
     let score = 0;
     const matched = [];
-    goalTexts.forEach((goal) => {
-      if (goal.keywords.some((keyword) => haystack.includes(keyword.toLowerCase()))) {
-        score += 4;
-        matched.push(goal.label);
+    selectedSpecs.forEach((spec) => {
+      if ((SPECIALIZATION_KEYWORDS[spec] || []).some((keyword) => haystack.includes(keyword.toLowerCase()))) {
+        score += 6;
+        matched.push(ONBOARDING_SPECIALIZATIONS[spec]);
       }
     });
-    if (selectedCourse && course.id === selectedCourse.id) score += 2;
+    if (selectedCourse && course.id === selectedCourse.id) score += 3;
     if (program) score += 1;
     return { course, index, score, matched };
   });
   scored.sort((a, b) => b.score - a.score || a.index - b.index);
-  const recommended = scored.slice(0, 5).map(({ course, score, matched }) => ({
+  let picked = scored.filter((item) => item.matched.length).slice(0, 5);
+  if (answers.defaultSetConsent === 'yes' && picked.length < 5) {
+    const defaults = SEGMENT_DEFAULT_SPECIALIZATIONS[onboardingSegment(answers)] || [];
+    const remaining = scored.filter((item) => !picked.includes(item));
+    remaining.forEach((item) => {
+      if (picked.length >= 5) return;
+      const text = `${item.course.title} ${item.course.category || ''} ${item.course.tags || ''}`.toLowerCase();
+      const matchesDefault = defaults.some((spec) => (SPECIALIZATION_KEYWORDS[spec] || []).some((keyword) => text.includes(keyword.toLowerCase())));
+      if (matchesDefault || picked.length === 0) picked.push(item);
+    });
+    if (picked.length < 5) picked = picked.concat(remaining.filter((item) => !picked.includes(item)).slice(0, 5 - picked.length));
+  }
+  const recommended = picked.map(({ course, matched }) => ({
     id: course.id,
     slug: course.slug,
     title: course.title,
     category: course.category || '',
     hours: course.hours,
     price: course.price,
-    reason: matched.length ? `Совпадает с вашими целями: ${[...new Set(matched)].join(', ')}` : 'Подходит выбранному сегменту и этапу обучения'
+    reason: matched.length
+      ? `Совпадает с выбранной специализацией: ${[...new Set(matched)].join(', ')}`
+      : 'Базовый набор по сегменту и согласию на набор по умолчанию'
   }));
 
   const segment = onboardingSegment(answers);
   const segmentMeta = ONBOARDING_SEGMENTS[segment];
-  const roleLabel = ONBOARDING_ROLES[answers.role];
-  const stageLabel = ONBOARDING_STAGES[answers.stage];
-  const goalLabels = answers.goals.map((goal) => ONBOARDING_GOALS[goal].label);
-  const industry = answers.industry || 'вашей отрасли';
+  const d = onboardingDisplay(answers);
+  const context =
+    `Компания «${answers.companyName}», отрасль: ${d.industry}, выручка: ${d.revenue}, структура: ${d.structure}. ` +
+    `Главная проблема: «${answers.mainProblem}». Управленческая отчётность: ${d.reporting}; ` +
+    `регулярно считаете: ${d.regularCounts}; финмодель: ${d.financialModel}; финансы ведёт: ${d.financeOwner}; ` +
+    `точка безубыточности: ${d.breakEven}.`;
   const generalAssignment =
-    `Вы — ${roleLabel.toLowerCase()}, компания в сфере «${industry}», стадия «${stageLabel.toLowerCase()}». ` +
-    `Сформулируйте один измеримый результат на 30/60/90 дней по вашим целям (${goalLabels.join(', ')}): ` +
-    'какую проблему бизнеса вы решаете, какие 3 действия предпримете, по какой метрике увидите эффект и какой ресурс для этого нужен.';
+    `${context} Сформулируйте один измеримый результат на 30/60/90 дней по вашей цели «${d.mainGoal}»: ` +
+    'какие 3 действия предпримете, по какой метрике увидите эффект и какой ресурс для этого нужен.';
   const personalAssignments = recommended
     .map((rec) => {
       const lesson = db
@@ -524,9 +780,8 @@ function buildOnboarding(answers, programId, courseId) {
         lessonId: lesson.id,
         courseTitle: rec.title,
         prompt:
-          `Вы — ${roleLabel.toLowerCase()}, компания в сфере «${industry}», стадия «${stageLabel.toLowerCase()}». ` +
-          `Примените инструменты модуля «${rec.title}» к своему бизнесу: опишите текущую ситуацию, 3 действия, ` +
-          `метрику результата и ожидаемый эффект через 30/60/90 дней. Учитывайте свою цель: ${goalLabels.join(', ')}.`
+          `${context} Примените инструменты модуля «${rec.title}» к своему бизнесу: опишите текущую ситуацию, ` +
+          '3 действия, метрику результата и ожидаемый эффект через 30/60/90 дней.'
       };
     })
     .filter(Boolean);
@@ -568,12 +823,14 @@ function saveOnboarding(user, body) {
 
 function onboardingResponse(row) {
   if (!row) return { survey: null };
+  const answers = safeJson(row.answers, {});
   return {
     survey: {
       id: row.id,
       programId: row.program_id,
       courseId: row.course_id,
-      answers: safeJson(row.answers, {}),
+      answers,
+      display: onboardingDisplay(answers),
       segment: row.segment,
       segmentLabel: row.segment_label,
       segmentDescription: ONBOARDING_SEGMENTS[row.segment]?.description || '',
@@ -3552,7 +3809,8 @@ route('GET', /^\/api\/onboarding$/, async (req, res) => {
   const row = db.prepare('SELECT * FROM onboarding_surveys WHERE user_id = ?').get(user.id);
   const programs = db.prepare("SELECT id, title, slug FROM programs WHERE status = 'published' ORDER BY id").all();
   const courses = db.prepare("SELECT id, title, slug FROM courses WHERE status = 'published' ORDER BY sort, id").all();
-  sendJson(res, 200, { ...onboardingResponse(row), programs, courses });
+  const profile = { fullName: user.name || '', email: user.email || '', phone: user.phone || '', city: user.city || '' };
+  sendJson(res, 200, { ...onboardingResponse(row), programs, courses, profile });
 });
 
 route('POST', /^\/api\/onboarding$/, async (req, res) => {
@@ -3586,6 +3844,10 @@ route('GET', /^\/api\/admin\/onboarding$/, async (req, res) => {
       segment: row.segment,
       segmentLabel: row.segment_label,
       answers: safeJson(row.answers, {}),
+      display: onboardingDisplay(safeJson(row.answers, {})),
+      recommendedCourses: safeJson(row.recommended_courses, []),
+      personalAssignments: safeJson(row.personal_assignments, []),
+      generalAssignment: row.general_assignment,
       recommendedCount: safeJson(row.recommended_courses, []).length,
       personalCount: safeJson(row.personal_assignments, []).length,
       updatedAt: row.updated_at
