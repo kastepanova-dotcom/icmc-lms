@@ -83,6 +83,8 @@ node tests/test-robokassa.mjs
 
 | Роль | Email | Что показывает |
 |---|---|---|
+| Студент-новичок | `newbie@icmc.ru` | Только поступил: программа MBA открыта, 0% прогресса, анкета не заполнена, 30 000 ₡ |
+| Студент-выпускник | `graduate@icmc.ru` | Программа MBA завершена: 10/10 модулей, 21 урок, диплом и 10 сертификатов |
 | Студент | `ivan@icmc.ru` | 7 из 14 модулей MBA, финальный проект на проверке, 9 документов, 86 000 ₡ |
 | Студент | `maria@icmc.ru` | Несколько активных курсов, разные статусы |
 | Студент | `pavel@icmc.ru` | Выпускник MBA — диплом для проверки |
@@ -95,11 +97,11 @@ node tests/test-robokassa.mjs
 
 **Актуальные ссылки:**
 
-- LMS: **http://127.0.0.1:4310/?v=20261216f**
-- Кабинет эксперта: **http://127.0.0.1:4310/?demo=expert@icmc.ru&v=20261216f#/expert**
-- Бизнес-карточки: **http://127.0.0.1:4310/?demo=ivan@icmc.ru&v=20261216f#/networking**
-- Конструктор программ: **http://127.0.0.1:4310/?demo=admin@icmc.ru&v=20261216f#/admin/programs**
-- Анкета поступления: **http://127.0.0.1:4310/?demo=ivan@icmc.ru&v=20261216f#/onboarding**
+- LMS: **http://127.0.0.1:4310/?v=20261216h**
+- Кабинет эксперта: **http://127.0.0.1:4310/?demo=expert@icmc.ru&v=20261216h#/expert**
+- Бизнес-карточки: **http://127.0.0.1:4310/?demo=ivan@icmc.ru&v=20261216h#/networking**
+- Конструктор программ: **http://127.0.0.1:4310/?demo=admin@icmc.ru&v=20261216h#/admin/programs**
+- Анкета поступления: **http://127.0.0.1:4310/?demo=ivan@icmc.ru&v=20261216h#/onboarding**
 - Проверка диплома: **http://127.0.0.1:4310/verify/ICMC-MBA-2026-0001**
 
 **Публичная верификация диплома:** `http://127.0.0.1:4310/verify/ICMC-MBA-2026-0001`  
@@ -375,9 +377,13 @@ PostgreSQL: [docs/POSTGRES.md](docs/POSTGRES.md).
 |---|---|
 | ![Анкета](docs/screenshots/onboarding.png) | ![Результат анкеты](docs/screenshots/onboarding-result.png) |
 
-| Программа MBA для собственников |
-|---|
-| ![Конструктор программы](docs/screenshots/mba-owners-program.png) |
+| Демо-роли | Студент-выпускник |
+|---|---|
+| ![Демо-роли](docs/screenshots/demo-roles.png) | ![Выпускник](docs/screenshots/student-graduate.png) |
+
+| Студент-новичок | Программа MBA для собственников |
+|---|---|
+| ![Новичок](docs/screenshots/student-newbie.png) | ![Конструктор программы](docs/screenshots/mba-owners-program.png) |
 
 | Бизнес-карточки | Кабинет эксперта |
 |---|---|

@@ -2,6 +2,8 @@ import { get, post, refreshMe, state } from '../api.js';
 import { avatarHtml, esc, icon, openModal, qs, toast } from '../ui.js';
 
 const DEMO = [
+  { email: 'newbie@icmc.ru', name: 'Пётр Новиков', role: 'Студент-новичок', hue: 195 },
+  { email: 'graduate@icmc.ru', name: 'Елена Выпускница', role: 'Студент-выпускник', hue: 300 },
   { email: 'ivan@icmc.ru', name: 'Иван Соколов', role: 'Студент MBA', hue: 268 },
   { email: 'anna@icmc.ru', name: 'Анна Морозова', role: 'Преподаватель', hue: 280 },
   { email: 'expert@icmc.ru', name: 'Виктор Соколов', role: 'Эксперт', hue: 110 },

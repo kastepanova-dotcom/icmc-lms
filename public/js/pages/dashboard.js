@@ -22,6 +22,7 @@ export async function render(root, ctx) {
   const { user, stats, courses, programs, continueCourse, activity, achievements, leaderboard, events } = data;
   const program = programs[0] || null;
   const activeCourses = courses.filter((c) => c.status === 'active');
+  const completedProgram = programs.find((p) => p.status === 'completed') || null;
   const first = user.name.split(' ')[0];
   const dateLabel = new Date().toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
   ctx?.setTitle('Обзор', '');
@@ -70,7 +71,7 @@ export async function render(root, ctx) {
     <div>
       <div class="eyebrow">${esc(dateLabel)}</div>
       <div class="h1" style="margin-top:8px">${greeting()}, ${esc(first)}</div>
-      <div class="sub">${activeCourses.length ? `У вас ${activeCourses.length} ${activeCourses.length === 1 ? 'активный курс' : 'активных курса'}. Продолжите с того места, где остановились.` : 'Самое время выбрать первый курс и запустить учебный маршрут.'}</div>
+      <div class="sub">${activeCourses.length ? `У вас ${activeCourses.length} ${plural(activeCourses.length, ['активный курс', 'активных курса', 'активных курсов'])}. Продолжите с того места, где остановились.` : completedProgram ? `Программа «${completedProgram.title}» завершена. Диплом и документы доступны в разделе «Документы».` : 'Самое время выбрать первый курс и запустить учебный маршрут.'}</div>
     </div>
     <div class="row wrap">
       <a class="btn btn-ghost" href="#/catalog">${icon('compass', 16)} Каталог</a>
@@ -78,7 +79,7 @@ export async function render(root, ctx) {
     </div>
   </div>
 
-  ${!onboardingData.survey && (activeCourses.length || programs.length) ? `<div class="preview-banner">
+  ${!onboardingData.survey && activeCourses.length ? `<div class="preview-banner">
     ${icon('clipboard', 17)}
     <div class="grow"><b>Анкета поступления</b><span>Определите свой сегмент, получите рекомендации по модулям и персональное задание.</span></div>
     <a class="btn btn-sm btn-primary" href="#/onboarding">Заполнить анкету ${icon('arrow-right', 14)}</a>
@@ -95,7 +96,7 @@ export async function render(root, ctx) {
             </div>
           </div>
           <h2>${esc(continueCourse.title)}</h2>
-          <div class="next">${icon('play', 14)} ${continueCourse.nextLessonTitle ? `Следующий урок: ${esc(continueCourse.nextLessonTitle)}` : 'Все уроки пройдены — работа ожидает проверки'}</div>
+          <div class="next">${icon('play', 14)} ${continueCourse.nextLessonTitle ? `Следующий урок: ${esc(continueCourse.nextLessonTitle)}` : continueCourse.status === 'completed' ? 'Курс завершён — документы доступны' : 'Все уроки пройдены — работа ожидает проверки'}</div>
           <div class="actions">
             ${continueCourse.nextLessonId ? `<a class="btn btn-primary" href="#/lesson/${continueCourse.nextLessonId}">Продолжить ${icon('arrow-right', 15)}</a>` : `<a class="btn btn-primary" href="#/learn/${continueCourse.slug}">Открыть курс ${icon('arrow-right', 15)}</a>`}
             <a class="btn btn-ghost" href="#/learn/${continueCourse.slug}">Программа курса</a>
