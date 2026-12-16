@@ -234,7 +234,7 @@ function formHtml(data, ctx) {
       <div>
         <div class="eyebrow">${icon('clipboard', 13)} Поступление в ICMC</div>
         <div class="h1">Анкета при поступлении на программу MBA</div>
-        <div class="sub">Программы ICMC созданы для собственников бизнеса. Анкета занимает 15–20 минут: она поможет определить сегмент, подобрать модули и подготовить персональные задания. Все вопросы со звёздочкой обязательны.</div>
+        <div class="sub">Программы ICMC созданы для собственников бизнеса. Анкета занимает 15–20 минут: она поможет определить сегмент, подобрать модули и сформировать бизнес-задачи по данным анкеты. Все вопросы со звёздочкой обязательны.</div>
       </div>
       <div class="row wrap"><a class="btn btn-ghost" href="#/dashboard">${icon('arrow-left', 14)} В кабинет</a></div>
     </div>
@@ -256,7 +256,7 @@ function formHtml(data, ctx) {
           <div class="card-title">${icon('layers', 18)} Как используется анкета</div>
           <div class="onboarding-benefit">${icon('users', 16)}<div><b>Сегментация</b><span>Ответы 6.1, 6.2 и 6.3 определяют сегмент: операционщик, рост или трансформатор.</span></div></div>
           <div class="onboarding-benefit">${icon('book-open', 16)}<div><b>Подбор модулей</b><span>Выбор в блоке 8 и согласие на набор по умолчанию ложатся в основу финального набора из 4 модулей специализации.</span></div></div>
-          <div class="onboarding-benefit">${icon('edit', 16)}<div><b>Индивидуальные задания</b><span>Отрасль, выручка, структура, проблема и финансы используются в заданиях каждого модуля.</span></div></div>
+          <div class="onboarding-benefit">${icon('edit', 16)}<div><b>Бизнес-задачи по данным анкеты</b><span>Отрасль, выручка, структура, проблема и финансы используются в бизнес-задачах каждого модуля.</span></div></div>
           <div class="onboarding-benefit">${icon('chat', 16)}<div><b>Подготовка куратора</b><span>Ответы помогают куратору подготовиться к первому разговору.</span></div></div>
         </div>
         <div class="card card-pad" style="margin-top:14px">
@@ -467,9 +467,9 @@ function renderResult(root, ctx, data, { canRetake = false } = {}) {
         </div>
         <div class="dash-col">
           <div class="card card-pad">
-            <div class="card-title">${icon('edit', 18)} Персональное задание</div>
+            <div class="card-title">${icon('edit', 18)} Бизнес-задача по данным анкеты</div>
             <div class="onboarding-prompt">${esc(s.generalAssignment || '')}</div>
-            ${s.personalAssignments?.length ? `<div class="tiny muted" style="margin-top:14px">Персональные версии заданий привязаны к рекомендованным модулям и появятся внутри курсов.</div>` : ''}
+            ${s.personalAssignments?.length ? `<div class="tiny muted" style="margin-top:14px">Бизнес-задачи по данным анкеты привязаны к модулям и появятся внутри курсов.</div>` : ''}
           </div>
           <div class="card card-pad" style="margin-top:14px">
             <div class="card-title">${icon('compass', 18)} Следующий шаг</div>

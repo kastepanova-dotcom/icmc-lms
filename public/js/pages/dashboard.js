@@ -81,7 +81,7 @@ export async function render(root, ctx) {
 
   ${!onboardingData.survey && activeCourses.length ? `<div class="preview-banner">
     ${icon('clipboard', 17)}
-    <div class="grow"><b>Анкета поступления</b><span>Определите свой сегмент, получите рекомендации по модулям и персональное задание.</span></div>
+    <div class="grow"><b>Анкета поступления</b><span>Определите свой сегмент, получите рекомендации по модулям и бизнес-задачу по данным анкеты.</span></div>
     <a class="btn btn-sm btn-primary" href="#/onboarding">Заполнить анкету ${icon('arrow-right', 14)}</a>
   </div>` : ''}
   <div class="dash-hero">

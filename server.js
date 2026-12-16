@@ -766,7 +766,7 @@ function buildOnboarding(answers, programId, courseId) {
     `регулярно считаете: ${d.regularCounts}; финмодель: ${d.financialModel}; финансы ведёт: ${d.financeOwner}; ` +
     `точка безубыточности: ${d.breakEven}.`;
   const generalAssignment =
-    `${context} Сформулируйте один измеримый результат на 30/60/90 дней по вашей цели «${d.mainGoal}»: ` +
+    `Бизнес-задача по данным анкеты. ${context} Сформулируйте один измеримый результат на 30/60/90 дней по вашей цели «${d.mainGoal}»: ` +
     'какие 3 действия предпримете, по какой метрике увидите эффект и какой ресурс для этого нужен.';
   const assignmentTargets = program ? candidates : recommended;
   const personalAssignments = assignmentTargets
@@ -784,7 +784,7 @@ function buildOnboarding(answers, programId, courseId) {
         lessonId: lesson.id,
         courseTitle,
         prompt:
-          `${context} Примените инструменты модуля «${courseTitle}» к своему бизнесу: опишите текущую ситуацию, ` +
+          `Бизнес-задача по данным анкеты. ${context} На материале модуля «${courseTitle}» опишите текущую ситуацию, ` +
           '3 действия, метрику результата и ожидаемый эффект через 30/60/90 дней.'
       }));
     })

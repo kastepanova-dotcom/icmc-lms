@@ -42,7 +42,7 @@ function curatorModal(survey) {
       ${row('Выбранные модули', d.specializations)}${row('Не хочет проходить', d.moduleExclude)}${row('Согласие на набор по умолчанию', d.defaultSetConsent === 'yes' ? 'да' : 'нет')}
       <h4>Дополнительно</h4>
       ${row('Источник', d.referral)}${row('Вопросы куратору', d.curatorQuestions)}${row('Согласие на обработку ПД', d.consentPersonalData ? 'да' : 'нет')}${row('Рассылки', d.consentMarketing ? 'да' : 'нет')}
-      <h4>Персональное задание</h4>
+      <h4>Бизнес-задача по данным анкеты</h4>
       <div class="onboarding-prompt">${esc(survey.generalAssignment || '—')}</div>
       <h4>Предварительный набор модулей</h4>
       ${(survey.recommendedCourses || []).length ? `<div class="program-list">${survey.recommendedCourses.map((c) => `<div class="onboarding-rec"><div class="program-color" style="--c:#22D3EE">${icon('book-open', 17)}</div><div class="grow"><b>${esc(c.title)}</b><div class="tiny muted">${esc(c.reason)}</div></div></div>`).join('')}</div>` : '<div class="small muted">Курсы ещё не загружены</div>'}
@@ -74,7 +74,7 @@ export async function render(root, ctx) {
           <td><span class="chip cyan">${esc(s.segmentLabel)}</span></td>
           <td><div>${esc(s.display?.companyName || '—')}</div><div class="tiny muted">${esc(s.display?.industry || '')}${s.display?.revenue ? ' · ' + esc(s.display.revenue) : ''}</div></td>
           <td><div class="small muted">${esc((s.display?.mainProblem || '').slice(0, 110))}${(s.display?.mainProblem || '').length > 110 ? '…' : ''}</div></td>
-          <td><span class="small muted">${s.recommendedCount} модулей · ${s.personalCount} заданий</span></td>
+          <td><span class="small muted">${s.recommendedCount} модулей · ${s.personalCount} бизнес-задач</span></td>
           <td><button class="btn btn-sm btn-ghost" data-curator="${s.id}">${icon('chat', 14)} Карточка куратора</button></td>
         </tr>`).join('')}</tbody>
       </table></div>` : emptyState('clipboard', 'Анкет пока нет', 'Слушатели заполнят анкету при поступлении или в личном кабинете.')}
