@@ -42,9 +42,9 @@ export function purchaseCourse(course, { onSuccess } = {}) {
       await post(`/api/courses/${course.id}/purchase`, {});
       await refreshMe();
       close();
-      toast(`Курс «${course.title}» открыт. Подпишите договор в разделе «Документы».`, 'success');
+      toast(`Курс «${course.title}» открыт. Заполните анкету поступления — школа определит ваш сегмент и подберёт модули.`, 'success');
       if (onSuccess) onSuccess();
-      else location.hash = `#/learn/${course.slug}`;
+      else location.hash = `#/onboarding?course=${course.id}`;
     } catch (err) {
       btn.removeAttribute('aria-busy');
       const box = el.querySelector('#purchase-error');
@@ -84,9 +84,9 @@ export function purchaseProgram(program, { onSuccess } = {}) {
       await post(`/api/programs/${program.id}/purchase`, {});
       await refreshMe();
       close();
-      toast('Программа открыта. Все модули доступны в разделе «Мои курсы».', 'success');
+      toast('Программа открыта. Заполните анкету поступления — школа определит ваш сегмент и подберёт модули.', 'success');
       if (onSuccess) onSuccess();
-      else location.hash = '#/learning';
+      else location.hash = `#/onboarding?program=${program.id}`;
     } catch (err) {
       btn.removeAttribute('aria-busy');
       const box = el.querySelector('#purchase-error');

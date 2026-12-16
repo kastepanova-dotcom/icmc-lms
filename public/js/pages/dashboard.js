@@ -15,7 +15,10 @@ function badgeIcon(name) {
 }
 
 export async function render(root, ctx) {
-  const data = await get('/api/dashboard');
+  const [data, onboardingData] = await Promise.all([
+    get('/api/dashboard'),
+    get('/api/onboarding').catch(() => ({ survey: null }))
+  ]);
   const { user, stats, courses, programs, continueCourse, activity, achievements, leaderboard, events } = data;
   const program = programs[0] || null;
   const activeCourses = courses.filter((c) => c.status === 'active');
@@ -75,6 +78,11 @@ export async function render(root, ctx) {
     </div>
   </div>
 
+  ${!onboardingData.survey && (activeCourses.length || programs.length) ? `<div class="preview-banner">
+    ${icon('clipboard', 17)}
+    <div class="grow"><b>Анкета поступления</b><span>Определите свой сегмент, получите рекомендации по модулям и персональное задание.</span></div>
+    <a class="btn btn-sm btn-primary" href="#/onboarding">Заполнить анкету ${icon('arrow-right', 14)}</a>
+  </div>` : ''}
   <div class="dash-hero">
     <div class="card continue-card">
       ${continueCourse ? `

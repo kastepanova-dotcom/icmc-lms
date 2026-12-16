@@ -383,6 +383,22 @@ CREATE TABLE IF NOT EXISTS course_experts (
   PRIMARY KEY (course_id, user_id)
 );
 CREATE INDEX IF NOT EXISTS idx_course_experts_user ON course_experts(user_id);
+
+CREATE TABLE IF NOT EXISTS onboarding_surveys (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+  program_id INTEGER REFERENCES programs(id) ON DELETE SET NULL,
+  course_id INTEGER REFERENCES courses(id) ON DELETE SET NULL,
+  answers TEXT NOT NULL,
+  segment TEXT NOT NULL,
+  segment_label TEXT NOT NULL,
+  recommended_courses TEXT NOT NULL DEFAULT '[]',
+  personal_assignments TEXT NOT NULL DEFAULT '[]',
+  general_assignment TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_onboarding_segment ON onboarding_surveys(segment);
 `);
 
 export const now = () => new Date().toISOString();

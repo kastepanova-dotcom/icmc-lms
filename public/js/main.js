@@ -19,6 +19,8 @@ import * as expertPage from './pages/expert.js';
 import * as lessonEditorPage from './pages/lesson-editor.js';
 import * as adminPage from './pages/admin.js';
 import * as programsPage from './pages/programs.js';
+import * as onboardingPage from './pages/onboarding.js';
+import * as adminOnboardingPage from './pages/onboarding-admin.js';
 import * as certificatePage from './pages/certificate.js';
 import * as verifyPage from './pages/verify.js';
 
@@ -28,6 +30,7 @@ const STUDENT_NAV = [
   { group: 'Обучение', items: [
     { href: '#/dashboard', icon: 'grid', label: 'Обзор' },
     { href: '#/catalog', icon: 'compass', label: 'Каталог программ' },
+    { href: '#/onboarding', icon: 'clipboard', label: 'Анкета поступления' },
     { href: '#/learning', icon: 'book', label: 'Мои курсы' },
     { href: '#/calendar', icon: 'calendar', label: 'Календарь' }
   ] },
@@ -70,6 +73,7 @@ const ADMIN_NAV = [
     { href: '#/admin', icon: 'grid', label: 'Обзор' },
     { href: '#/admin/courses', icon: 'book-open', label: 'Курсы и уроки' },
     { href: '#/admin/programs', icon: 'layers', label: 'Программы' },
+    { href: '#/admin/onboarding', icon: 'clipboard', label: 'Анкеты' },
     { href: '#/admin/users', icon: 'users', label: 'Пользователи' },
     { href: '#/admin/finance', icon: 'chart', label: 'Финансы' },
     { href: '#/admin/cohorts', icon: 'layers', label: 'Когорты' },
@@ -97,7 +101,9 @@ const TITLES = {
   '/expert': 'Кабинет эксперта',
   '/admin': 'Администрирование',
   '/admin/programs': 'Программы',
-  '/admin/program': 'Конструктор программы'
+  '/admin/program': 'Конструктор программы',
+  '/onboarding': 'Анкета поступления',
+  '/admin/onboarding': 'Анкеты слушателей'
 };
 
 function navFor(user) {
@@ -296,6 +302,8 @@ function parseRoute() {
 const ROUTES = [
   { re: /^\/dashboard$/, page: dashboardPage, title: 'Обзор', roles: ['student'] },
   { re: /^\/catalog$/, page: catalogPage, title: 'Каталог программ', roles: ['student', 'teacher', 'expert', 'admin', 'superadmin'] },
+  { re: /^\/onboarding$/, page: onboardingPage, title: 'Анкета поступления', roles: ['student'] },
+  { re: /^\/admin\/onboarding$/, page: adminOnboardingPage, title: 'Анкеты слушателей', roles: ['admin', 'superadmin'] },
   { re: /^\/course\/([a-z0-9-]+)$/, page: coursePage, title: 'Курс', roles: ['student', 'teacher', 'expert', 'admin', 'superadmin'] },
   { re: /^\/program\/([a-z0-9-]+)$/, page: catalogPage, title: 'Программа', roles: ['student', 'teacher', 'expert', 'admin', 'superadmin'], param: 'program' },
   { re: /^\/learn\/([a-z0-9-]+)$/, page: learnPage, title: 'Обучение', roles: ['student', 'teacher', 'expert', 'admin', 'superadmin'] },

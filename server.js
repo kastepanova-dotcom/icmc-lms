@@ -369,6 +369,223 @@ const safeJson = (value, fallback = null) => {
   }
 };
 
+// ─────────────────────────────── анкета поступления ───────────────────────────────
+const ONBOARDING_SEGMENTS = {
+  owner_smb: {
+    label: 'Собственник малого бизнеса',
+    description: 'Вы сами управляете бизнесом и хотите выстроить систему, финансы и команду без лишней бюрократии.'
+  },
+  owner_growth: {
+    label: 'Собственник растущего бизнеса',
+    description: 'Бизнес уже работает, и задача — масштабировать его, не потеряв качество и управляемость.'
+  },
+  owner_transform: {
+    label: 'Собственник в трансформации',
+    description: 'Вы меняете продукт, процессы или рынок и ищете способ провести изменения через команду.'
+  },
+  startup_founder: {
+    label: 'Основатель стартапа',
+    description: 'Нужно проверить гипотезу, собрать MVP и выйти на первые повторяемые продажи.'
+  },
+  top_manager: {
+    label: 'Топ-менеджер',
+    description: 'Вы отвечаете за направление или функцию и хотите принимать решения на языке бизнеса и метрик.'
+  }
+};
+
+const ONBOARDING_STAGES = {
+  idea: 'Запуск / идея',
+  launch: 'Выход на рынок',
+  growth: 'Рост и масштабирование',
+  transformation: 'Трансформация',
+  maturity: 'Зрелый бизнес'
+};
+
+const ONBOARDING_ROLES = {
+  owner: 'Собственник бизнеса',
+  coowner: 'Совладелец / партнёр',
+  founder: 'Основатель стартапа',
+  ceo: 'Генеральный директор',
+  top_manager: 'Топ-менеджер / руководитель направления',
+  other: 'Руководитель проекта'
+};
+
+const ONBOARDING_GOALS = {
+  strategy: { label: 'Стратегия и рост', keywords: ['стратег', 'рост', 'масштаб', 'рынок', 'конкурент', 'бизнес-модель'] },
+  finance: { label: 'Финансы и экономика', keywords: ['финанс', 'эконом', 'бюджет', 'инвест', 'деньг', 'юнит'] },
+  marketing: { label: 'Маркетинг и продажи', keywords: ['маркет', 'продаж', 'клиент', 'бренд', 'воронк', 'коммуникац'] },
+  team: { label: 'Команда и HR', keywords: ['команд', 'персонал', 'hr', 'люди', 'лидер', 'soft', 'найм', 'мотивац'] },
+  operations: { label: 'Операции и процессы', keywords: ['операц', 'процесс', 'автоматиз', 'lean', 'цепочк', 'эффективност'] },
+  digital: { label: 'Цифровая трансформация и AI', keywords: ['цифр', 'инновац', 'ai', 'искусственн', 'данн', 'автоматиз', 'технолог'] },
+  product: { label: 'Продукт', keywords: ['продукт', 'product', 'исследован', 'гипотез', 'метрик', 'mvp'] },
+  projects: { label: 'Проектное управление', keywords: ['проект', 'agile', 'scrum', 'pm', 'планирован'] },
+  legal: { label: 'Право и риски', keywords: ['прав', 'юрид', 'договор', 'налог', 'риск', 'комплаенс'] },
+  english: { label: 'Деловой английский', keywords: ['англ', 'english', 'язык', 'международ'] }
+};
+
+function onboardingSegment(answers) {
+  if (answers.role === 'founder') return 'startup_founder';
+  if (answers.role === 'ceo' || answers.role === 'top_manager') return 'top_manager';
+  if (answers.role === 'owner' || answers.role === 'coowner') {
+    if (answers.stage === 'transformation') return 'owner_transform';
+    if (answers.stage === 'growth' || answers.stage === 'maturity') return 'owner_growth';
+    return 'owner_smb';
+  }
+  return 'owner_smb';
+}
+
+function normalizeOnboardingAnswers(input = {}) {
+  const role = Object.prototype.hasOwnProperty.call(ONBOARDING_ROLES, input.role) ? input.role : '';
+  const stage = Object.prototype.hasOwnProperty.call(ONBOARDING_STAGES, input.stage) ? input.stage : '';
+  const goals = Array.isArray(input.goals)
+    ? [...new Set(input.goals)].filter((goal) => Object.prototype.hasOwnProperty.call(ONBOARDING_GOALS, goal))
+    : [];
+  if (!role) throw new HttpError(400, 'Выберите вашу роль в бизнесе');
+  if (!stage) throw new HttpError(400, 'Выберите стадию бизнеса');
+  if (!goals.length) throw new HttpError(400, 'Выберите хотя бы одну цель обучения');
+  return {
+    role,
+    stage,
+    goals,
+    industry: String(input.industry || '').trim().slice(0, 120),
+    teamSize: ['1', '2-10', '11-50', '51-200', '200+'].includes(String(input.teamSize)) ? String(input.teamSize) : '',
+    businessAge: ['до 1 года', '1–3 года', '3–5 лет', 'более 5 лет'].includes(String(input.businessAge)) ? String(input.businessAge) : '',
+    pain: String(input.pain || '').trim().slice(0, 1200)
+  };
+}
+
+function buildOnboarding(answers, programId, courseId) {
+  const program = programId ? db.prepare('SELECT * FROM programs WHERE id = ?').get(programId) : null;
+  if (programId && !program) throw new HttpError(404, 'Программа не найдена');
+  const selectedCourse = courseId ? db.prepare('SELECT * FROM courses WHERE id = ?').get(courseId) : null;
+  if (courseId && !selectedCourse) throw new HttpError(404, 'Курс не найден');
+
+  let candidates;
+  if (program) {
+    candidates = db
+      .prepare(
+        `SELECT c.*, pc.sort AS program_sort FROM courses c
+         JOIN program_courses pc ON pc.course_id = c.id
+         WHERE pc.program_id = ? AND c.status = 'published'
+         ORDER BY pc.sort, c.id`
+      )
+      .all(program.id);
+  } else {
+    candidates = db.prepare("SELECT * FROM courses WHERE status = 'published' ORDER BY sort, id").all();
+  }
+
+  const goalTexts = answers.goals.map((goal) => ONBOARDING_GOALS[goal]);
+  const scored = candidates.map((course, index) => {
+    const haystack = `${course.title} ${course.subtitle || ''} ${course.category || ''} ${course.tags || ''} ${course.description || ''}`.toLowerCase();
+    let score = 0;
+    const matched = [];
+    goalTexts.forEach((goal) => {
+      if (goal.keywords.some((keyword) => haystack.includes(keyword.toLowerCase()))) {
+        score += 4;
+        matched.push(goal.label);
+      }
+    });
+    if (selectedCourse && course.id === selectedCourse.id) score += 2;
+    if (program) score += 1;
+    return { course, index, score, matched };
+  });
+  scored.sort((a, b) => b.score - a.score || a.index - b.index);
+  const recommended = scored.slice(0, 5).map(({ course, score, matched }) => ({
+    id: course.id,
+    slug: course.slug,
+    title: course.title,
+    category: course.category || '',
+    hours: course.hours,
+    price: course.price,
+    reason: matched.length ? `Совпадает с вашими целями: ${[...new Set(matched)].join(', ')}` : 'Подходит выбранному сегменту и этапу обучения'
+  }));
+
+  const segment = onboardingSegment(answers);
+  const segmentMeta = ONBOARDING_SEGMENTS[segment];
+  const roleLabel = ONBOARDING_ROLES[answers.role];
+  const stageLabel = ONBOARDING_STAGES[answers.stage];
+  const goalLabels = answers.goals.map((goal) => ONBOARDING_GOALS[goal].label);
+  const industry = answers.industry || 'вашей отрасли';
+  const generalAssignment =
+    `Вы — ${roleLabel.toLowerCase()}, компания в сфере «${industry}», стадия «${stageLabel.toLowerCase()}». ` +
+    `Сформулируйте один измеримый результат на 30/60/90 дней по вашим целям (${goalLabels.join(', ')}): ` +
+    'какую проблему бизнеса вы решаете, какие 3 действия предпримете, по какой метрике увидите эффект и какой ресурс для этого нужен.';
+  const personalAssignments = recommended
+    .map((rec) => {
+      const lesson = db
+        .prepare(
+          `SELECT l.id, l.title FROM lessons l JOIN modules m ON m.id = l.module_id
+           WHERE l.course_id = ? AND l.assignment IS NOT NULL ORDER BY m.sort DESC, l.sort DESC, l.id DESC LIMIT 1`
+        )
+        .get(rec.id);
+      if (!lesson) return null;
+      return {
+        courseId: rec.id,
+        lessonId: lesson.id,
+        courseTitle: rec.title,
+        prompt:
+          `Вы — ${roleLabel.toLowerCase()}, компания в сфере «${industry}», стадия «${stageLabel.toLowerCase()}». ` +
+          `Примените инструменты модуля «${rec.title}» к своему бизнесу: опишите текущую ситуацию, 3 действия, ` +
+          `метрику результата и ожидаемый эффект через 30/60/90 дней. Учитывайте свою цель: ${goalLabels.join(', ')}.`
+      };
+    })
+    .filter(Boolean);
+
+  return { program, segment, segmentMeta, recommended, personalAssignments, generalAssignment };
+}
+
+function saveOnboarding(user, body) {
+  const answers = normalizeOnboardingAnswers(body.answers || {});
+  const programId = body.programId ? Number(body.programId) : null;
+  const courseId = body.courseId ? Number(body.courseId) : null;
+  const built = buildOnboarding(answers, programId, courseId);
+  const at = now();
+  db.prepare(
+    `INSERT INTO onboarding_surveys
+      (user_id, program_id, course_id, answers, segment, segment_label, recommended_courses, personal_assignments, general_assignment, created_at, updated_at)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?)
+     ON CONFLICT(user_id) DO UPDATE SET
+      program_id=excluded.program_id, course_id=excluded.course_id, answers=excluded.answers,
+      segment=excluded.segment, segment_label=excluded.segment_label,
+      recommended_courses=excluded.recommended_courses, personal_assignments=excluded.personal_assignments,
+      general_assignment=excluded.general_assignment, updated_at=excluded.updated_at`
+  ).run(
+    user.id,
+    built.program ? built.program.id : null,
+    courseId,
+    JSON.stringify(answers),
+    built.segment,
+    built.segmentMeta.label,
+    JSON.stringify(built.recommended),
+    JSON.stringify(built.personalAssignments),
+    built.generalAssignment,
+    at,
+    at
+  );
+  const row = db.prepare('SELECT * FROM onboarding_surveys WHERE user_id = ?').get(user.id);
+  return onboardingResponse(row);
+}
+
+function onboardingResponse(row) {
+  if (!row) return { survey: null };
+  return {
+    survey: {
+      id: row.id,
+      programId: row.program_id,
+      courseId: row.course_id,
+      answers: safeJson(row.answers, {}),
+      segment: row.segment,
+      segmentLabel: row.segment_label,
+      segmentDescription: ONBOARDING_SEGMENTS[row.segment]?.description || '',
+      recommendedCourses: safeJson(row.recommended_courses, []),
+      personalAssignments: safeJson(row.personal_assignments, []),
+      generalAssignment: row.general_assignment,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at
+    }
+  };
+}
+
 // ─────────────────────────────── конструктор урока ───────────────────────────────
 function normalizeHttpUrl(value, field = 'Ссылка') {
   if (value === undefined || value === null || String(value).trim() === '') return null;
@@ -1620,6 +1837,10 @@ route('GET', /^\/api\/lessons\/(\d+)$/, async (req, res, match) => {
   const attempts = db
     .prepare('SELECT COUNT(*) c FROM test_attempts WHERE user_id = ? AND lesson_id = ?')
     .get(user.id, lesson.id).c;
+  const onboarding = db.prepare('SELECT * FROM onboarding_surveys WHERE user_id = ?').get(user.id);
+  const personalAssignment = onboarding
+    ? safeJson(onboarding.personal_assignments, []).find((item) => item.lessonId === lesson.id) || null
+    : null;
   sendJson(res, 200, {
     lesson: lessonPublic(lesson, { withContent: true, withTest: true }),
     course: courseCard(course, user.id),
@@ -1632,7 +1853,8 @@ route('GET', /^\/api\/lessons\/(\d+)$/, async (req, res, match) => {
     prevLessonId: idx > 0 ? lessons[idx - 1].id : null,
     nextLessonId: idx < lessons.length - 1 ? lessons[idx + 1].id : null,
     index: idx + 1,
-    total: lessons.length
+    total: lessons.length,
+    personalAssignment
   });
 });
 
@@ -3322,6 +3544,54 @@ route('PATCH', /^\/api\/admin\/programs\/(\d+)\/courses$/, async (req, res, matc
   });
   audit(admin.id, 'admin.program.courses', 'program', program.id, { courseIds });
   sendJson(res, 200, { ok: true, courseIds });
+});
+
+// ─────────────────────────────── анкета поступления ───────────────────────────────
+route('GET', /^\/api\/onboarding$/, async (req, res) => {
+  const user = requireUser(req);
+  const row = db.prepare('SELECT * FROM onboarding_surveys WHERE user_id = ?').get(user.id);
+  const programs = db.prepare("SELECT id, title, slug FROM programs WHERE status = 'published' ORDER BY id").all();
+  const courses = db.prepare("SELECT id, title, slug FROM courses WHERE status = 'published' ORDER BY sort, id").all();
+  sendJson(res, 200, { ...onboardingResponse(row), programs, courses });
+});
+
+route('POST', /^\/api\/onboarding$/, async (req, res) => {
+  const user = requireUser(req);
+  const body = await readJson(req);
+  const result = saveOnboarding(user, body);
+  audit(user.id, 'onboarding.complete', 'user', user.id, { segment: result.survey.segment, programId: result.survey.programId, courseId: result.survey.courseId });
+  sendJson(res, 200, result);
+});
+
+route('GET', /^\/api\/admin\/onboarding$/, async (req, res) => {
+  requireRole(req, ['admin', 'superadmin']);
+  const rows = db
+    .prepare(
+      `SELECT s.*, u.name, u.email, p.title AS program_title
+       FROM onboarding_surveys s JOIN users u ON u.id = s.user_id
+       LEFT JOIN programs p ON p.id = s.program_id
+       ORDER BY s.updated_at DESC`
+    )
+    .all();
+  const bySegment = {};
+  rows.forEach((row) => { bySegment[row.segment] = (bySegment[row.segment] || 0) + 1; });
+  sendJson(res, 200, {
+    surveys: rows.map((row) => ({
+      id: row.id,
+      userId: row.user_id,
+      name: row.name,
+      email: row.email,
+      programId: row.program_id,
+      programTitle: row.program_title,
+      segment: row.segment,
+      segmentLabel: row.segment_label,
+      answers: safeJson(row.answers, {}),
+      recommendedCount: safeJson(row.recommended_courses, []).length,
+      personalCount: safeJson(row.personal_assignments, []).length,
+      updatedAt: row.updated_at
+    })),
+    stats: { total: rows.length, bySegment }
+  });
 });
 
 // ─────────────────────────────── админ ───────────────────────────────
