@@ -1,5 +1,5 @@
 import { get, post } from '../api.js';
-import { businessTaskHtml, emptyState, esc, icon, qs, qsa, toast } from '../ui.js';
+import { businessAnalysisHtml, businessTaskHtml, emptyState, esc, icon, qs, qsa, toast } from '../ui.js';
 
 const CONTACTS = { phone: 'Телефон', email: 'Email', messenger: 'Мессенджер' };
 const INDUSTRIES = {
@@ -452,6 +452,11 @@ function renderResult(root, ctx, data, { canRetake = false } = {}) {
           <div class="row wrap" style="margin-top:14px"><span class="chip cyan">${esc(d.mainGoal || '')}</span><span class="chip">${esc(d.revenue || '')}</span><span class="chip">${esc(d.industry || '')}</span></div>
         </div>
       </div>
+
+      ${s.businessAnalysis ? `<div class="card card-pad analysis-card" style="margin-top:18px">
+        <div class="between wrap"><div class="card-title">${icon('chart', 18)} Бизнес-анализ анкеты</div><span class="chip">предварительный</span></div>
+        ${businessAnalysisHtml(s.businessAnalysis)}
+      </div>` : ''}
 
       <div class="dash-grid" style="margin-top:18px">
         <div class="dash-col">

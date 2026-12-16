@@ -1817,6 +1817,39 @@ body::after {
 .business-task .task-problem .task-label { color: #FDA4AF; }
 .business-task .task-text { margin: 0; font-size: 13px; line-height: 1.7; color: var(--text); }
 .business-task .task-text + .task-text { margin-top: 7px; }
+.business-analysis { margin-top: 14px; }
+.analysis-summary {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.025);
+  font-size: 13px;
+  line-height: 1.7;
+}
+.analysis-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.analysis-col {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.025);
+  border-top: 2px solid var(--blue);
+}
+.analysis-col.analysis-strengths { border-top-color: #34D399; }
+.analysis-col.analysis-risks { border-top-color: #FB7185; }
+.analysis-col.analysis-priorities { border-top-color: var(--cyan); }
+.analysis-col .task-label { margin-bottom: 8px; }
+.analysis-col.analysis-strengths .task-label { color: #6EE7B7; }
+.analysis-col.analysis-risks .task-label { color: #FDA4AF; }
+.analysis-list { margin: 0; padding-left: 18px; }
+.analysis-list li { font-size: 12px; line-height: 1.6; margin-bottom: 5px; }
+.analysis-note { margin-top: 10px; }
+@media (max-width: 900px) {
+  .analysis-grid { grid-template-columns: 1fr; }
+}
 
 @media (max-width: 980px) {
   .onboarding-layout { grid-template-columns: minmax(0, 1fr); }

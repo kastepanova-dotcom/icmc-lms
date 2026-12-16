@@ -1,4 +1,4 @@
-import http from 'node:http';
+﻿import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -711,6 +711,64 @@ function onboardingBusinessTask(answers, courseTitle = null) {
   };
 }
 
+function onboardingBusinessAnalysis(answers) {
+  const d = onboardingDisplay(answers);
+  const segment = onboardingSegment(answers);
+  const segmentMeta = ONBOARDING_SEGMENTS[segment];
+  const strengths = [];
+  const risks = [];
+  const priorities = [];
+  const painKeys = Array.isArray(answers.pains) ? answers.pains : [];
+
+  if (answers.reporting === 'regular') strengths.push('Управленческая отчётность регулярная');
+  if (['excel', 'software'].includes(answers.financialModel)) strengths.push('Финансовая модель уже используется');
+  if (answers.breakEven === 'yes') strengths.push('Собственник знает точку безубыточности');
+  if (answers.hiredDirector === 'autonomous') strengths.push('Есть самостоятельный наёмный директор');
+  if (answers.decisions === 'data') strengths.push('Решения принимаются на основе данных');
+  if (['lt20', '20-50'].includes(answers.opsTime)) strengths.push('Операционная нагрузка распределена');
+  if (strengths.length < 3) strengths.push('Собственник уже сформулировал проблему и цель обучения');
+
+  if (['none', 'irregular'].includes(answers.reporting)) risks.push('Управленческая отчётность нерегулярная — решения могут приниматься без опоры на цифры');
+  if (['no', 'unknown'].includes(answers.financialModel)) risks.push('Нет финансовой модели бизнеса');
+  if (['no', 'approx'].includes(answers.breakEven)) risks.push('Точка безубыточности не определена точно');
+  if (['50-80', 'gt80'].includes(answers.opsTime)) risks.push('Высокая операционная зависимость от собственника');
+  if (answers.hiredDirector === 'no') risks.push('Нет наёмного управляющего, который забирает операционку');
+  if (answers.decisions === 'intuition') risks.push('Ключевые решения принимаются на интуиции');
+  if (painKeys.includes('money_leak') || painKeys.includes('numbers')) risks.push('Нет полной картины по деньгам и прибыльности');
+  if (painKeys.includes('old_model')) risks.push('Действующая бизнес-модель устарела');
+  if (painKeys.includes('managers') || painKeys.includes('staff')) risks.push('Есть разрыв в управленческой команде');
+  if (risks.length < 2) risks.push('Нужно проверить приоритеты и точки роста на встрече с куратором');
+
+  if (['none', 'irregular'].includes(answers.reporting) || ['no', 'approx'].includes(answers.breakEven)) {
+    priorities.push('Выстроить управленческую отчётность и определить точки безубыточности');
+  }
+  if (['no', 'unknown'].includes(answers.financialModel)) priorities.push('Собрать финансовую модель бизнеса');
+  if (['50-80', 'gt80'].includes(answers.opsTime) || painKeys.includes('cannot_step_away')) {
+    priorities.push('Снизить операционную зависимость от собственника');
+  }
+  if (answers.mainGoal === 'order') priorities.push('Навести порядок в цифрах и процессах');
+  if (answers.mainGoal === 'scale') priorities.push('Подготовить систему управления для масштабирования');
+  if (answers.mainGoal === 'model' || answers.approach === 'rebuild') priorities.push('Проверить новую бизнес-модель на ограниченном рынке');
+  if (painKeys.includes('managers') || painKeys.includes('staff')) priorities.push('Усилить управленческую команду');
+
+  const fallbackPriority = {
+    A: 'Навести порядок в цифрах и процессах',
+    B: 'Подготовить систему управления ростом',
+    C: 'Проверить новую бизнес-модель на ограниченном рынке',
+    hybrid: 'Уточнить приоритеты на встрече с куратором'
+  }[segment];
+  if (!priorities.length) priorities.push(fallbackPriority);
+
+  return {
+    segment: segmentMeta.label,
+    summary: `${segmentMeta.label}. ${d.companyName} — ${d.industry}, выручка ${d.revenue}, структура «${d.structure}», команда ${d.headcount}. ${segmentMeta.description}`,
+    strengths: [...new Set(strengths)].slice(0, 4),
+    risks: [...new Set(risks)].slice(0, 4),
+    priorities: [...new Set(priorities)].slice(0, 3),
+    note: 'Предварительный анализ по ответам анкеты; куратор проверит выводы на первой встрече.'
+  };
+}
+
 function buildOnboarding(answers, programId, courseId) {
   const program = programId ? db.prepare('SELECT * FROM programs WHERE id = ?').get(programId) : null;
   if (programId && !program) throw new HttpError(404, 'Программа не найдена');
@@ -858,6 +916,7 @@ function onboardingResponse(row) {
       personalAssignments: safeJson(row.personal_assignments, []),
       generalAssignment: row.general_assignment,
       businessTask: onboardingBusinessTask(answers),
+      businessAnalysis: onboardingBusinessAnalysis(answers),
       createdAt: row.created_at,
       updatedAt: row.updated_at
     }
@@ -3874,6 +3933,7 @@ route('GET', /^\/api\/admin\/onboarding$/, async (req, res) => {
       personalAssignments: safeJson(row.personal_assignments, []),
       generalAssignment: row.general_assignment,
       businessTask: onboardingBusinessTask(safeJson(row.answers, {})),
+      businessAnalysis: onboardingBusinessAnalysis(safeJson(row.answers, {})),
       recommendedCount: safeJson(row.recommended_courses, []).length,
       personalCount: safeJson(row.personal_assignments, []).length,
       updatedAt: row.updated_at

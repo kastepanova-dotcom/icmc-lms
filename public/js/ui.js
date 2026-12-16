@@ -307,3 +307,26 @@ export function businessTaskHtml(task) {
     </div>` : ''}
   </div>`;
 }
+
+export function businessAnalysisHtml(analysis) {
+  if (!analysis) return '';
+  const list = (items, cls) => `<ul class="analysis-list ${cls}">${(items || []).map((item) => `<li>${esc(item)}</li>`).join('')}</ul>`;
+  return `<div class="business-analysis">
+    <p class="analysis-summary">${esc(analysis.summary || '')}</p>
+    <div class="analysis-grid">
+      <div class="analysis-col analysis-strengths">
+        <div class="task-label">${icon('check-circle', 13)} Сильные стороны</div>
+        ${list(analysis.strengths, 'strengths')}
+      </div>
+      <div class="analysis-col analysis-risks">
+        <div class="task-label">${icon('alert', 13)} Зоны риска</div>
+        ${list(analysis.risks, 'risks')}
+      </div>
+      <div class="analysis-col analysis-priorities">
+        <div class="task-label">${icon('target', 13)} Приоритеты</div>
+        ${list(analysis.priorities, 'priorities')}
+      </div>
+    </div>
+    ${analysis.note ? `<div class="tiny muted analysis-note">${esc(analysis.note)}</div>` : ''}
+  </div>`;
+}

@@ -1,5 +1,5 @@
 import { get } from '../api.js';
-import { businessTaskHtml, emptyState, esc, fmtDate, icon, openModal } from '../ui.js';
+import { businessAnalysisHtml, businessTaskHtml, emptyState, esc, fmtDate, icon, openModal } from '../ui.js';
 
 const SEGMENTS = {
   A: 'Сегмент A · Операционщик',
@@ -42,6 +42,8 @@ function curatorModal(survey) {
       ${row('Выбранные модули', d.specializations)}${row('Не хочет проходить', d.moduleExclude)}${row('Согласие на набор по умолчанию', d.defaultSetConsent === 'yes' ? 'да' : 'нет')}
       <h4>Дополнительно</h4>
       ${row('Источник', d.referral)}${row('Вопросы куратору', d.curatorQuestions)}${row('Согласие на обработку ПД', d.consentPersonalData ? 'да' : 'нет')}${row('Рассылки', d.consentMarketing ? 'да' : 'нет')}
+      <h4>Бизнес-анализ анкеты</h4>
+      ${businessAnalysisHtml(survey.businessAnalysis)}
       <h4>Бизнес-задача по данным анкеты</h4>
       ${survey.businessTask ? businessTaskHtml(survey.businessTask) : `<div class="onboarding-prompt">${esc(survey.generalAssignment || '—')}</div>`}
       <h4>Предварительный набор модулей</h4>
