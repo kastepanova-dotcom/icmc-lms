@@ -1786,6 +1786,37 @@ body::after {
   font-size: 13px;
   line-height: 1.7;
 }
+.business-task {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.business-task .task-block {
+  padding: 12px 14px;
+  border-left: 3px solid var(--blue);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.025);
+}
+.business-task .task-block.task-problem { border-left-color: #FB7185; }
+.business-task .task-block.task-goal {
+  border-left-color: var(--cyan);
+  background: linear-gradient(110deg, rgba(91, 141, 239, 0.1), rgba(34, 211, 238, 0.06));
+}
+.business-task .task-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--cyan);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  margin-bottom: 5px;
+}
+.business-task .task-problem .task-label { color: #FDA4AF; }
+.business-task .task-text { margin: 0; font-size: 13px; line-height: 1.7; color: var(--text); }
+.business-task .task-text + .task-text { margin-top: 7px; }
 
 @media (max-width: 980px) {
   .onboarding-layout { grid-template-columns: minmax(0, 1fr); }

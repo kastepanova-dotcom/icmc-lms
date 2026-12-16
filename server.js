@@ -695,6 +695,22 @@ function onboardingDisplay(answers) {
   };
 }
 
+function onboardingBusinessTask(answers, courseTitle = null) {
+  const d = onboardingDisplay(answers);
+  const given = [
+    `Компания «${answers.companyName}», отрасль: ${d.industry}, выручка: ${d.revenue}, структура: ${d.structure}.`,
+    `Управленческая отчётность: ${d.reporting}; регулярно считаете: ${d.regularCounts}; финмодель: ${d.financialModel}; финансы ведёт: ${d.financeOwner}; точка безубыточности: ${d.breakEven}.`
+  ];
+  const task = courseTitle
+    ? `На материале модуля «${courseTitle}» опишите текущую ситуацию, 3 действия, метрику результата и ожидаемый эффект через 30/60/90 дней.`
+    : `Сформулируйте один измеримый результат на 30/60/90 дней по вашей цели «${d.mainGoal}»: какие 3 действия предпримете, по какой метрике увидите эффект и какой ресурс для этого нужен.`;
+  return {
+    given,
+    problem: answers.mainProblem || '',
+    task
+  };
+}
+
 function buildOnboarding(answers, programId, courseId) {
   const program = programId ? db.prepare('SELECT * FROM programs WHERE id = ?').get(programId) : null;
   if (programId && !program) throw new HttpError(404, 'Программа не найдена');
@@ -841,6 +857,7 @@ function onboardingResponse(row) {
       recommendedCourses: safeJson(row.recommended_courses, []),
       personalAssignments: safeJson(row.personal_assignments, []),
       generalAssignment: row.general_assignment,
+      businessTask: onboardingBusinessTask(answers),
       createdAt: row.created_at,
       updatedAt: row.updated_at
     }
@@ -2102,6 +2119,9 @@ route('GET', /^\/api\/lessons\/(\d+)$/, async (req, res, match) => {
   const personalAssignment = onboarding
     ? safeJson(onboarding.personal_assignments, []).find((item) => item.lessonId === lesson.id) || null
     : null;
+  const businessTask = personalAssignment && onboarding
+    ? onboardingBusinessTask(safeJson(onboarding.answers, {}), personalAssignment.courseTitle || course.title)
+    : null;
   sendJson(res, 200, {
     lesson: lessonPublic(lesson, { withContent: true, withTest: true }),
     course: courseCard(course, user.id),
@@ -2115,7 +2135,8 @@ route('GET', /^\/api\/lessons\/(\d+)$/, async (req, res, match) => {
     nextLessonId: idx < lessons.length - 1 ? lessons[idx + 1].id : null,
     index: idx + 1,
     total: lessons.length,
-    personalAssignment
+    personalAssignment,
+    businessTask
   });
 });
 
@@ -3852,6 +3873,7 @@ route('GET', /^\/api\/admin\/onboarding$/, async (req, res) => {
       recommendedCourses: safeJson(row.recommended_courses, []),
       personalAssignments: safeJson(row.personal_assignments, []),
       generalAssignment: row.general_assignment,
+      businessTask: onboardingBusinessTask(safeJson(row.answers, {})),
       recommendedCount: safeJson(row.recommended_courses, []).length,
       personalCount: safeJson(row.personal_assignments, []).length,
       updatedAt: row.updated_at

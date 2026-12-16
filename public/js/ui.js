@@ -288,3 +288,22 @@ export function qs(sel, root = document) {
 export function qsa(sel, root = document) {
   return [...root.querySelectorAll(sel)];
 }
+
+export function businessTaskHtml(task) {
+  if (!task) return '';
+  const given = Array.isArray(task.given) ? task.given : (task.given ? [task.given] : []);
+  return `<div class="business-task">
+    <div class="task-block">
+      <div class="task-label">${icon('clipboard', 13)} Дано</div>
+      ${given.map((item) => `<p class="task-text">${esc(item)}</p>`).join('')}
+    </div>
+    ${task.problem ? `<div class="task-block task-problem">
+      <div class="task-label">${icon('alert', 13)} Проблема</div>
+      <p class="task-text">${esc(task.problem)}</p>
+    </div>` : ''}
+    ${task.task ? `<div class="task-block task-goal">
+      <div class="task-label">${icon('target', 13)} Задача</div>
+      <p class="task-text">${esc(task.task)}</p>
+    </div>` : ''}
+  </div>`;
+}

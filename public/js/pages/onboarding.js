@@ -1,5 +1,5 @@
 import { get, post } from '../api.js';
-import { emptyState, esc, icon, qs, qsa, toast } from '../ui.js';
+import { businessTaskHtml, emptyState, esc, icon, qs, qsa, toast } from '../ui.js';
 
 const CONTACTS = { phone: 'Телефон', email: 'Email', messenger: 'Мессенджер' };
 const INDUSTRIES = {
@@ -468,7 +468,7 @@ function renderResult(root, ctx, data, { canRetake = false } = {}) {
         <div class="dash-col">
           <div class="card card-pad">
             <div class="card-title">${icon('edit', 18)} Бизнес-задача по данным анкеты</div>
-            <div class="onboarding-prompt">${esc(s.generalAssignment || '')}</div>
+            ${s.businessTask ? businessTaskHtml(s.businessTask) : `<div class="onboarding-prompt">${esc(s.generalAssignment || '')}</div>`}
             ${s.personalAssignments?.length ? `<div class="tiny muted" style="margin-top:14px">Бизнес-задачи по данным анкеты привязаны к модулям и появятся внутри курсов.</div>` : ''}
           </div>
           <div class="card card-pad" style="margin-top:14px">

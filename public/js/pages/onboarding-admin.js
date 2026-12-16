@@ -1,5 +1,5 @@
 import { get } from '../api.js';
-import { emptyState, esc, fmtDate, icon, openModal } from '../ui.js';
+import { businessTaskHtml, emptyState, esc, fmtDate, icon, openModal } from '../ui.js';
 
 const SEGMENTS = {
   A: 'Сегмент A · Операционщик',
@@ -43,7 +43,7 @@ function curatorModal(survey) {
       <h4>Дополнительно</h4>
       ${row('Источник', d.referral)}${row('Вопросы куратору', d.curatorQuestions)}${row('Согласие на обработку ПД', d.consentPersonalData ? 'да' : 'нет')}${row('Рассылки', d.consentMarketing ? 'да' : 'нет')}
       <h4>Бизнес-задача по данным анкеты</h4>
-      <div class="onboarding-prompt">${esc(survey.generalAssignment || '—')}</div>
+      ${survey.businessTask ? businessTaskHtml(survey.businessTask) : `<div class="onboarding-prompt">${esc(survey.generalAssignment || '—')}</div>`}
       <h4>Предварительный набор модулей</h4>
       ${(survey.recommendedCourses || []).length ? `<div class="program-list">${survey.recommendedCourses.map((c) => `<div class="onboarding-rec"><div class="program-color" style="--c:#22D3EE">${icon('book-open', 17)}</div><div class="grow"><b>${esc(c.title)}</b><div class="tiny muted">${esc(c.reason)}</div></div></div>`).join('')}</div>` : '<div class="small muted">Курсы ещё не загружены</div>'}
     </div>
