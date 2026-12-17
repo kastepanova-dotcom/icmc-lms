@@ -22,6 +22,7 @@ import * as programsPage from './pages/programs.js';
 import * as onboardingPage from './pages/onboarding.js';
 import * as adminOnboardingPage from './pages/onboarding-admin.js';
 import * as adminDocumentsPage from './pages/admin-documents.js';
+import * as managerPage from './pages/manager.js';
 import * as certificatePage from './pages/certificate.js';
 import * as verifyPage from './pages/verify.js';
 
@@ -69,6 +70,17 @@ const EXPERT_NAV = [
   { group: 'Аккаунт', items: [{ href: '#/profile', icon: 'user', label: 'Профиль' }] }
 ];
 
+const MANAGER_NAV = [
+  { group: 'CRM', items: [
+    { href: '#/manager', icon: 'users', label: 'Клиенты' },
+    { href: '#/manager?tab=documents', icon: 'document', label: 'Договоры и спецификации' },
+    { href: '#/manager?tab=invoices', icon: 'receipt', label: 'Счета' },
+    { href: '#/manager?tab=signature', icon: 'edit', label: 'Подпись и печать' }
+  ] },
+  { group: 'Связь', items: [{ href: '#/chats', icon: 'chat', label: 'Чаты', badge: 'chats' }] },
+  { group: 'Аккаунт', items: [{ href: '#/profile', icon: 'user', label: 'Профиль' }] }
+];
+
 const ADMIN_NAV = [
   { group: 'Управление', items: [
     { href: '#/admin', icon: 'grid', label: 'Обзор' },
@@ -106,14 +118,18 @@ const TITLES = {
   '/admin/program': 'Конструктор программы',
   '/onboarding': 'Анкета поступления',
   '/admin/onboarding': 'Анкеты слушателей',
-  '/admin/documents': 'Документы'
+  '/admin/documents': 'Документы',
+  '/manager': 'CRM менеджера'
 };
+
+const homeFor = (role) => ({ student: '#/dashboard', teacher: '#/teacher', expert: '#/expert', manager: '#/manager', admin: '#/admin', superadmin: '#/admin' }[role] || '#/dashboard');
 
 function navFor(user) {
   if (!user) return [];
   if (user.role === 'student') return STUDENT_NAV;
   if (user.role === 'teacher') return TEACHER_NAV;
   if (user.role === 'expert') return EXPERT_NAV;
+  if (user.role === 'manager') return MANAGER_NAV;
   return ADMIN_NAV;
 }
 
@@ -175,6 +191,7 @@ function renderNav() {
             if (itemParams.has('tab')) active = path === '/teacher' ? params.get('tab') === itemParams.get('tab') : itemParams.get('tab') === 'courses' && path.startsWith('/teacher/');
             else active = path === '/teacher' && !params.get('tab');
           }
+          if (itemPath === '/manager' && !itemParams.has('tab')) active = path === '/manager' && !params.get('tab');
           if (itemPath === '/admin' && !itemParams.has('tab')) active = path === '/admin' && !params.get('tab');
           if (itemPath === '/admin/programs' && path.startsWith('/admin/program/')) active = true;
           const count = badgeValue(item.badge);
@@ -318,9 +335,10 @@ const ROUTES = [
   { re: /^\/achievements$/, page: achievementsPage, title: 'Достижения', roles: ['student'] },
   { re: /^\/leaderboard$/, page: leaderboardPage, title: 'Рейтинг студентов', roles: ['student'] },
   { re: /^\/documents$/, page: documentsPage, title: 'Мои документы', roles: ['student'] },
-  { re: /^\/chats(?:\/(\d+))?$/, page: chatsPage, title: 'Чаты', roles: ['student', 'teacher', 'expert', 'admin', 'superadmin'] },
+  { re: /^\/chats(?:\/(\d+))?$/, page: chatsPage, title: 'Чаты', roles: ['student', 'teacher', 'expert', 'manager', 'admin', 'superadmin'] },
+  { re: /^\/manager$/, page: managerPage, title: 'CRM менеджера', roles: ['manager'] },
   { re: /^\/networking$/, page: networkingPage, title: 'Бизнес-карточки', roles: ['student', 'teacher', 'expert', 'admin', 'superadmin'] },
-  { re: /^\/profile$/, page: profilePage, title: 'Профиль', roles: ['student', 'teacher', 'expert', 'admin', 'superadmin'] },
+  { re: /^\/profile$/, page: profilePage, title: 'Профиль', roles: ['student', 'teacher', 'expert', 'manager', 'admin', 'superadmin'] },
   { re: /^\/teacher$/, page: teacherPage, title: 'Кабинет преподавателя', roles: ['teacher', 'admin', 'superadmin'] },
   { re: /^\/expert$/, page: expertPage, title: 'Кабинет эксперта', roles: ['expert'] },
   { re: /^\/teacher\/course\/(\d+)$/, page: teacherPage, action: 'builder', title: 'Конструктор курса', roles: ['teacher', 'admin', 'superadmin'] },
@@ -353,18 +371,18 @@ async function route() {
   }
 
   if (path === '/login' || path === '/') {
-    location.hash = state.user.role === 'student' ? '#/dashboard' : state.user.role === 'teacher' ? '#/teacher' : state.user.role === 'expert' ? '#/expert' : '#/admin';
+    location.hash = homeFor(state.user.role);
     return;
   }
 
   const match = ROUTES.find((r) => r.re.test(path));
   if (!match) {
-    location.hash = state.user.role === 'student' ? '#/dashboard' : state.user.role === 'teacher' ? '#/teacher' : state.user.role === 'expert' ? '#/expert' : '#/admin';
+    location.hash = homeFor(state.user.role);
     return;
   }
 
   if (match.roles && !match.roles.includes(state.user.role)) {
-    location.hash = state.user.role === 'student' ? '#/dashboard' : state.user.role === 'teacher' ? '#/teacher' : state.user.role === 'expert' ? '#/expert' : '#/admin';
+    location.hash = homeFor(state.user.role);
     return;
   }
 
@@ -426,7 +444,7 @@ async function boot() {
     state.user = me.user;
     state.counts = me.counts;
     if (!location.hash || location.hash === '#/login') {
-      location.hash = state.user.role === 'student' ? '#/dashboard' : state.user.role === 'teacher' ? '#/teacher' : state.user.role === 'expert' ? '#/expert' : '#/admin';
+      location.hash = homeFor(state.user.role);
     }
   } catch {
     state.user = null;

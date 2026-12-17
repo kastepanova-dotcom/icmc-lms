@@ -245,6 +245,50 @@ CREATE TABLE IF NOT EXISTS admission_documents (
 );
 CREATE INDEX IF NOT EXISTS idx_admission_documents_user ON admission_documents(user_id);
 
+CREATE TABLE IF NOT EXISTS crm_clients (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  manager_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  name TEXT NOT NULL,
+  company TEXT,
+  email TEXT,
+  phone TEXT,
+  status TEXT NOT NULL DEFAULT 'lead',
+  source TEXT,
+  notes TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_crm_clients_manager ON crm_clients(manager_id);
+
+CREATE TABLE IF NOT EXISTS crm_documents (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  manager_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  client_id INTEGER NOT NULL REFERENCES crm_clients(id) ON DELETE CASCADE,
+  parent_id INTEGER REFERENCES crm_documents(id) ON DELETE SET NULL,
+  type TEXT NOT NULL,
+  title TEXT NOT NULL,
+  number TEXT,
+  amount INTEGER NOT NULL DEFAULT 0,
+  due_date TEXT,
+  status TEXT NOT NULL DEFAULT 'uploaded',
+  file_id INTEGER REFERENCES files(id) ON DELETE SET NULL,
+  signed_at TEXT,
+  signed_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  signature_file_id INTEGER,
+  stamp_file_id INTEGER,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_crm_documents_manager ON crm_documents(manager_id);
+
+CREATE TABLE IF NOT EXISTS manager_profiles (
+  user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  signature_file_id INTEGER,
+  stamp_file_id INTEGER,
+  updated_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS chats (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   type TEXT NOT NULL,

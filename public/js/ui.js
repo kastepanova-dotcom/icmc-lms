@@ -146,7 +146,7 @@ export function avatarHtml(name, hue = 265, size = 'md') {
 }
 
 export function roleName(role) {
-  return { student: 'Студент', teacher: 'Преподаватель', expert: 'Эксперт', admin: 'Администратор', superadmin: 'Суперадмин' }[role] || role;
+  return { student: 'Студент', teacher: 'Преподаватель', expert: 'Эксперт', manager: 'Менеджер', admin: 'Администратор', superadmin: 'Суперадмин' }[role] || role;
 }
 
 export function kindLabel(kind) {

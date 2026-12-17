@@ -328,7 +328,7 @@ async function renderUsers(root, ctx) {
     <div class="card card-pad">
       <div class="between wrap" style="margin-bottom:16px;gap:10px">
         <div class="filters" id="role-filter">
-          ${[['all', 'Все'], ['student', 'Студенты'], ['teacher', 'Преподаватели'], ['expert', 'Эксперты'], ['admin', 'Администраторы'], ['superadmin', 'Суперадмины']].map(([v, l]) => `<button class="filter-btn ${v === 'all' ? 'active' : ''}" data-role="${v}">${l}</button>`).join('')}
+          ${[['all', 'Все'], ['student', 'Студенты'], ['teacher', 'Преподаватели'], ['expert', 'Эксперты'], ['manager', 'Менеджеры'], ['admin', 'Администраторы'], ['superadmin', 'Суперадмины']].map(([v, l]) => `<button class="filter-btn ${v === 'all' ? 'active' : ''}" data-role="${v}">${l}</button>`).join('')}
         </div>
         <div class="row"><input class="input" id="user-search" placeholder="Поиск по имени или email" style="width:260px"><span class="chip">${data.items.length}</span></div>
       </div>
@@ -368,7 +368,7 @@ function openUserModal(u, root, ctx) {
     </div>
     <div class="form-grid">
       <div class="field"><label>Роль</label><select class="select" id="user-role">
-        ${['student', 'teacher', 'expert', 'admin', 'superadmin'].map((r) => `<option value="${r}" ${u.role === r ? 'selected' : ''}>${roleName(r)}</option>`).join('')}
+        ${['student', 'teacher', 'expert', 'manager', 'admin', 'superadmin'].map((r) => `<option value="${r}" ${u.role === r ? 'selected' : ''}>${roleName(r)}</option>`).join('')}
       </select></div>
       <div class="field"><label>Статус</label><select class="select" id="user-status"><option value="active" ${u.status !== 'blocked' ? 'selected' : ''}>Активен</option><option value="blocked" ${u.status === 'blocked' ? 'selected' : ''}>Заблокирован</option></select></div>
       <div class="field span-2"><label>Причина блокировки</label><input class="input" id="block-reason" value="${esc(u.blockReason || '')}" placeholder="Указывается при блокировке"></div>

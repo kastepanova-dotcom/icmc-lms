@@ -151,6 +151,19 @@ POST /api/auth/2fa
 
 ---
 
+## CRM менеджера
+
+- `GET /api/manager` → клиенты, документы, счета, студенты для привязки, профиль подписи/печати и статистика.
+- `POST /api/manager/clients`, `PATCH /api/manager/clients/:id`, `DELETE /api/manager/clients/:id` — простая CRM.
+- `POST /api/manager/documents` — загрузка договора или спецификации (query: `clientId`, `type`, `parentId`, `title`, `number`; raw PDF/DOC/DOCX).
+- `POST /api/manager/invoices` → `{ clientId, amount, dueDate, title, number }` — выставление счёта.
+- `POST /api/manager/documents/:id/sign` — подпись договора, спецификации или счёта загруженными подписью и печатью.
+- `POST /api/manager/invoices/:id/pay` — отметить счёт оплаченным.
+- `POST /api/manager/settings/signature` и `/stamp` — загрузка PNG/JPG подписи руководителя и печати.
+- Чат с клиентом использует существующие `POST /api/chats/personal` и `POST /api/chats/:id/messages`.
+
+---
+
 ## Чаты
 
 - `GET /api/chats` → чаты, последнее сообщение, unread, контакты преподавателей.

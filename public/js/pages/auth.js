@@ -7,6 +7,7 @@ const DEMO = [
   { email: 'ivan@icmc.ru', name: 'Иван Соколов', role: 'Студент MBA', hue: 268 },
   { email: 'anna@icmc.ru', name: 'Анна Морозова', role: 'Преподаватель', hue: 280 },
   { email: 'expert@icmc.ru', name: 'Виктор Соколов', role: 'Эксперт', hue: 110 },
+  { email: 'manager@icmc.ru', name: 'Марина Менеджер', role: 'Менеджер', hue: 20 },
   { email: 'admin@icmc.ru', name: 'Администратор', role: 'Админ-панель', hue: 45 }
 ];
 

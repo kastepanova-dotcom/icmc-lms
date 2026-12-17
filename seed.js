@@ -1,4 +1,4 @@
-﻿import fs from 'node:fs';
+import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -44,6 +44,7 @@ const userRows = [
   { email: 'dmitry@icmc.ru', name: 'Дмитрий Лебедев', role: 'teacher', company: 'Бизнес-школа ICMC', position: 'Профессор финансов', city: 'Санкт-Петербург', hue: 210, strength: 0, bio: 'Финансовый менеджмент, оценка бизнеса и корпоративные финансы. Люблю разбирать сложные сделки на конкретных кейсах.' },
   { email: 'olga@icmc.ru', name: 'Ольга Смирнова', role: 'teacher', company: 'Бизнес-школа ICMC', position: 'Преподаватель маркетинга', city: 'Москва', hue: 330, strength: 0, bio: 'Маркетинг и клиентский опыт в B2B. Помогаю строить исследования, ценностные предложения и стратегии выхода на новые рынки.' },
   { email: 'expert@icmc.ru', name: 'Виктор Соколов', role: 'expert', company: 'ICMC Expert Council', position: 'Эксперт по стратегии и M&A', city: 'Москва', hue: 110, strength: 0, bio: '20 лет в стратегическом консалтинге и сделках M&A. Помогаю студентам упаковывать проекты, проверять гипотезы и готовиться к инвестиционным комитетам.' },
+  { email: 'manager@icmc.ru', name: 'Марина Менеджер', role: 'manager', company: 'Бизнес-школа ICMC', position: 'Менеджер по работе с клиентами', city: 'Москва', hue: 20, strength: 0, bio: 'Веду клиентов ICMC: договоры, спецификации, счета и сопровождение в чате.' },
   { email: 'admin@icmc.ru', name: 'Администратор ICMC', role: 'admin', company: 'Бизнес-школа ICMC', position: 'Методист платформы', city: 'Москва', hue: 45, strength: 0, bio: '' },
   { email: 'owner@icmc.ru', name: 'Елена Ковалёва', role: 'superadmin', company: 'Бизнес-школа ICMC', position: 'Руководитель школы', city: 'Москва', hue: 300, strength: 0, bio: '' }
 ];
