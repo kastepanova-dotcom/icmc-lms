@@ -5,10 +5,11 @@ import { fileURLToPath } from 'node:url';
 import { COURSES, PROGRAM } from './content.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const RUNTIME_DIR = process.env.ICMC_DATA_DIR || path.join(process.env.LOCALAPPDATA || process.env.HOME || __dirname, 'ICMC-LMS');
 const reset = process.argv.includes('--reset');
 if (reset) {
   for (const suffix of ['', '-wal', '-shm']) {
-    const f = path.join(__dirname, 'data', `lms.db${suffix}`);
+    const f = path.join(RUNTIME_DIR, `lms.db${suffix}`);
     if (fs.existsSync(f)) fs.unlinkSync(f);
   }
 }

@@ -73,11 +73,12 @@ function clientsTab(data) {
   return `<div class="card card-pad">
     <div class="card-head"><div><div class="card-title">${icon('users', 18)} Клиенты</div><div class="card-sub">${data.clients.length} записей · простая CRM</div></div><button class="btn btn-sm btn-primary" data-add-client>${icon('plus', 13)} Новый клиент</button></div>
     ${data.clients.length ? `<div class="table-wrap"><table class="table">
-      <thead><tr><th>Клиент</th><th>Контакты</th>${data.isAdmin ? '<th>Менеджер</th>' : ''}<th>Статус</th><th>Источник</th><th></th></tr></thead>
+      <thead><tr><th>Клиент</th><th>Контакты</th>${data.isAdmin ? '<th>Менеджер</th>' : ''}<th>Программа</th><th>Статус</th><th>Источник</th><th></th></tr></thead>
       <tbody>${data.clients.map((client) => `<tr>
         <td><div class="row" style="gap:10px">${avatarHtml(client.name, 265, 'sm')}<div><div style="font-weight:700">${esc(client.name)}</div><div class="tiny muted">${esc(client.company || '—')}</div></div></div></td>
         <td><div class="small">${esc(client.email || '—')}</div><div class="tiny muted">${esc(client.phone || '')}</div></td>
         ${data.isAdmin ? `<td><span class="small">${esc(client.managerName || '—')}</span></td>` : ''}
+        <td><span class="small">${client.programTitle ? esc(client.programTitle) : '<span class="muted">не выбрана</span>'}</span></td>
         <td>${chip(CLIENT_STATUS, client.status)}</td>
         <td><span class="small muted">${esc(client.source || '—')}</span></td>
         <td><div class="row wrap">${client.userId ? `<button class="btn btn-sm btn-primary" data-chat-client="${client.userId}">${icon('chat', 13)} Написать</button>` : '<span class="tiny muted">нет аккаунта</span>'}<button class="btn btn-sm btn-ghost" data-edit-client="${client.id}">${icon('edit', 13)} Изменить</button></div></td>
@@ -207,6 +208,7 @@ function clientModal(data, client, root, ctx) {
         ? `<div class="field span-2"><label>Менеджер</label><input class="input" value="${esc(client.managerName || '—')}" disabled /></div>`
         : `<div class="field span-2"><label>Менеджер</label><select class="select" id="client-manager"><option value="">Без менеджера (администратор)</option>${(data.managers || []).map((m) => `<option value="${m.id}">${esc(m.name)} · ${esc(m.email)}</option>`).join('')}</select></div>`) : ''}
       <div class="field span-2"><label>Связанный студент</label><select class="select" id="client-user"><option value="">Без привязки к аккаунту</option>${students.map((s) => `<option value="${s.id}" data-name="${esc(s.name)}" data-company="${esc(s.company || '')}" data-email="${esc(s.email || '')}" data-phone="${esc(s.phone || '')}" ${client?.userId === s.id ? 'selected' : ''}>${esc(s.name)} · ${esc(s.email)}</option>`).join('')}</select></div>
+      <div class="field span-2"><label>Программа клиента</label><select class="select" id="client-program"><option value="">Не выбрана</option>${(data.programs || []).map((p) => `<option value="${p.id}" ${client?.programId === p.id ? 'selected' : ''}>${esc(p.title)}</option>`).join('')}</select></div>
       <div class="field"><label>Имя клиента *</label><input class="input" id="client-name" value="${esc(client?.name || '')}" /></div>
       <div class="field"><label>Компания</label><input class="input" id="client-company" value="${esc(client?.company || '')}" /></div>
       <div class="field"><label>Email</label><input class="input" id="client-email" value="${esc(client?.email || '')}" /></div>
@@ -229,6 +231,7 @@ function clientModal(data, client, root, ctx) {
     const payload = {
       userId: userSelect.value || null,
       managerId: el.querySelector('#client-manager')?.value || undefined,
+      programId: el.querySelector('#client-program').value || null,
       name: el.querySelector('#client-name').value.trim(),
       company: el.querySelector('#client-company').value.trim(),
       email: el.querySelector('#client-email').value.trim(),

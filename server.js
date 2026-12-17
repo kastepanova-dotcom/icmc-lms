@@ -42,7 +42,8 @@ if (fs.existsSync(ENV_FILE)) {
   }
 }
 const PUBLIC_DIR = path.join(__dirname, 'public');
-const UPLOAD_DIR = path.join(__dirname, 'data', 'uploads');
+const RUNTIME_DIR = process.env.ICMC_DATA_DIR || path.join(process.env.LOCALAPPDATA || process.env.HOME || __dirname, 'ICMC-LMS');
+const UPLOAD_DIR = process.env.ICMC_UPLOAD_DIR || path.join(RUNTIME_DIR, 'uploads');
 const MAX_UPLOAD_SIZE = 20 * 1024 * 1024;
 if (!fs.existsSync(UPLOAD_DIR)) fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 const PORT = Number(process.env.PORT || 4310);
@@ -2755,17 +2756,19 @@ route('GET', /^\/api\/manager$/, async (req, res) => {
   const clients = (adminView
     ? db
         .prepare(
-          `SELECT c.*, u.name linked_user_name, m.name manager_name FROM crm_clients c
+          `SELECT c.*, u.name linked_user_name, m.name manager_name, p.title program_title FROM crm_clients c
            LEFT JOIN users u ON u.id = c.user_id
            LEFT JOIN users m ON m.id = c.manager_id
+           LEFT JOIN programs p ON p.id = c.program_id
            ORDER BY c.updated_at DESC, c.id DESC`
         )
         .all()
     : db
         .prepare(
-          `SELECT c.*, u.name linked_user_name, m.name manager_name FROM crm_clients c
+          `SELECT c.*, u.name linked_user_name, m.name manager_name, p.title program_title FROM crm_clients c
            LEFT JOIN users u ON u.id = c.user_id
            LEFT JOIN users m ON m.id = c.manager_id
+           LEFT JOIN programs p ON p.id = c.program_id
            WHERE c.manager_id = ? ORDER BY c.updated_at DESC, c.id DESC`
         )
         .all(user.id)
@@ -2773,6 +2776,8 @@ route('GET', /^\/api\/manager$/, async (req, res) => {
     id: client.id,
     managerId: client.manager_id,
     managerName: client.manager_name || '',
+    programId: client.program_id,
+    programTitle: client.program_title || '',
     userId: client.user_id,
     linkedUserName: client.linked_user_name || null,
     name: client.name,
@@ -2834,11 +2839,13 @@ route('GET', /^\/api\/manager$/, async (req, res) => {
   const managers = adminView
     ? db.prepare("SELECT id, name, email FROM users WHERE role = 'manager' AND status = 'active' ORDER BY name").all()
     : [];
+  const programs = db.prepare('SELECT id, title, status FROM programs ORDER BY title').all();
   sendJson(res, 200, {
     clients,
     documents,
     students,
     managers,
+    programs,
     isAdmin: adminView,
     profile: managerProfileFor(user.id),
     stats: {
@@ -2859,6 +2866,10 @@ route('POST', /^\/api\/manager\/clients$/, async (req, res) => {
   const name = onboardingText(body.name || linked?.name, 200);
   if (!name) throw new HttpError(400, 'Укажите имя клиента');
   const status = Object.prototype.hasOwnProperty.call(CRM_CLIENT_STATUSES, body.status) ? body.status : 'lead';
+  const programId = body.programId ? Number(body.programId) : null;
+  if (programId && !db.prepare('SELECT id FROM programs WHERE id = ?').get(programId)) {
+    throw new HttpError(404, 'Программа не найдена');
+  }
   let managerId = user.id;
   if (isAdmin(user) && body.managerId) {
     const selectedManager = db.prepare("SELECT id FROM users WHERE id = ? AND role = 'manager'").get(Number(body.managerId));
@@ -2868,12 +2879,13 @@ route('POST', /^\/api\/manager\/clients$/, async (req, res) => {
   const at = now();
   const ins = db
     .prepare(
-      `INSERT INTO crm_clients (manager_id, user_id, name, company, email, phone, status, source, notes, created_at, updated_at)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?)`
+      `INSERT INTO crm_clients (manager_id, user_id, program_id, name, company, email, phone, status, source, notes, created_at, updated_at)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`
     )
     .run(
       managerId,
       linked?.id || null,
+      programId,
       name,
       onboardingText(body.company ?? linked?.company, 200),
       onboardingText(body.email ?? linked?.email, 200),
@@ -2903,10 +2915,18 @@ route('PATCH', /^\/api\/manager\/clients\/(\d+)$/, async (req, res, match) => {
       : null;
     userId = linked?.id || null;
   }
+  let programId = client.program_id;
+  if (body.programId !== undefined) {
+    programId = body.programId ? Number(body.programId) : null;
+    if (programId && !db.prepare('SELECT id FROM programs WHERE id = ?').get(programId)) {
+      throw new HttpError(404, 'Программа не найдена');
+    }
+  }
   db.prepare(
-    `UPDATE crm_clients SET user_id = ?, name = ?, company = ?, email = ?, phone = ?, status = ?, source = ?, notes = ?, updated_at = ? WHERE id = ?`
+    `UPDATE crm_clients SET user_id = ?, program_id = ?, name = ?, company = ?, email = ?, phone = ?, status = ?, source = ?, notes = ?, updated_at = ? WHERE id = ?`
   ).run(
     userId,
+    programId,
     name,
     onboardingText(body.company ?? client.company, 200),
     onboardingText(body.email ?? client.email, 200),

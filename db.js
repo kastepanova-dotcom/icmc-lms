@@ -5,7 +5,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const DATA_DIR = path.join(__dirname, 'data');
+const DATA_DIR = process.env.ICMC_DATA_DIR || path.join(process.env.LOCALAPPDATA || process.env.HOME || __dirname, 'ICMC-LMS');
 if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
 
 const DB_FILE = process.env.DB_FILE || path.join(DATA_DIR, 'lms.db');
@@ -389,6 +389,7 @@ ensureColumn('admission_documents', 'admin_checked_at', 'TEXT');
 ensureColumn('admission_documents', 'admin_checked_by', 'INTEGER');
 ensureColumn('admission_documents', 'admin_signed_at', 'TEXT');
 ensureColumn('admission_documents', 'admin_signed_by', 'INTEGER');
+ensureColumn('crm_clients', 'program_id', 'INTEGER');
 
 db.exec(`
 CREATE TABLE IF NOT EXISTS files (
