@@ -2780,6 +2780,21 @@ route('GET', /^\/api\/manager$/, async (req, res) => {
     programTitle: client.program_title || '',
     userId: client.user_id,
     linkedUserName: client.linked_user_name || null,
+    ...(() => {
+      if (!client.user_id) return { bonusBalance: null, bonusPaid: 0, bonusPurchases: 0, hasSurvey: false, segmentLabel: '' };
+      const student = db.prepare('SELECT credits FROM users WHERE id = ?').get(client.user_id);
+      const purchase = db
+        .prepare("SELECT COALESCE(SUM(-amount), 0) paid, COUNT(1) cnt FROM transactions WHERE user_id = ? AND type = 'purchase'")
+        .get(client.user_id);
+      const survey = db.prepare('SELECT segment_label FROM onboarding_surveys WHERE user_id = ?').get(client.user_id);
+      return {
+        bonusBalance: student?.credits ?? 0,
+        bonusPaid: purchase?.paid || 0,
+        bonusPurchases: purchase?.cnt || 0,
+        hasSurvey: !!survey,
+        segmentLabel: survey?.segment_label || ''
+      };
+    })(),
     name: client.name,
     company: client.company || '',
     email: client.email || '',
@@ -2856,6 +2871,23 @@ route('GET', /^\/api\/manager$/, async (req, res) => {
       signed: documents.filter((doc) => ['signed', 'paid'].includes(doc.status)).length,
       needsSignature: documents.filter((doc) => ['uploaded', 'issued'].includes(doc.status)).length
     }
+  });
+});
+
+route('GET', /^\/api\/manager\/clients\/(\d+)\/curator-card$/, async (req, res, match) => {
+  const user = requireRole(req, ['manager', 'admin', 'superadmin']);
+  const client = crmClientFor(user, Number(match[1]));
+  if (!client) throw new HttpError(404, 'Клиент не найден');
+  if (!client.user_id) throw new HttpError(400, 'Клиент не привязан к студенту');
+  const row = db.prepare('SELECT * FROM onboarding_surveys WHERE user_id = ?').get(client.user_id);
+  const student = db.prepare('SELECT credits FROM users WHERE id = ?').get(client.user_id);
+  const purchase = db
+    .prepare("SELECT COALESCE(SUM(-amount), 0) paid, COUNT(1) cnt FROM transactions WHERE user_id = ? AND type = 'purchase'")
+    .get(client.user_id);
+  sendJson(res, 200, {
+    client: { id: client.id, name: client.name, company: client.company || '', programTitle: client.program_id ? db.prepare('SELECT title FROM programs WHERE id = ?').get(client.program_id)?.title || '' : '' },
+    payment: { bonusPaid: purchase?.paid || 0, bonusPurchases: purchase?.cnt || 0, bonusBalance: student?.credits ?? 0 },
+    survey: onboardingResponse(row).survey
   });
 });
 

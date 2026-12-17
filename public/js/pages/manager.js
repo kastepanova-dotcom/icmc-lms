@@ -1,5 +1,5 @@
 import { del, get, patch, post } from '../api.js';
-import { avatarHtml, emptyState, esc, fmtDate, fmtMoney, icon, openModal, qs, qsa, toast } from '../ui.js';
+import { avatarHtml, businessAnalysisHtml, businessTaskHtml, emptyState, esc, fmtDate, fmtMoney, icon, openModal, qs, qsa, toast } from '../ui.js';
 
 const TABS = [
   ['clients', 'Клиенты', 'users'],
@@ -73,15 +73,16 @@ function clientsTab(data) {
   return `<div class="card card-pad">
     <div class="card-head"><div><div class="card-title">${icon('users', 18)} Клиенты</div><div class="card-sub">${data.clients.length} записей · простая CRM</div></div><button class="btn btn-sm btn-primary" data-add-client>${icon('plus', 13)} Новый клиент</button></div>
     ${data.clients.length ? `<div class="table-wrap"><table class="table">
-      <thead><tr><th>Клиент</th><th>Контакты</th>${data.isAdmin ? '<th>Менеджер</th>' : ''}<th>Программа</th><th>Статус</th><th>Источник</th><th></th></tr></thead>
+      <thead><tr><th>Клиент</th><th>Контакты</th>${data.isAdmin ? '<th>Менеджер</th>' : ''}<th>Программа</th><th>Оплата</th><th>Статус</th><th>Источник</th><th></th></tr></thead>
       <tbody>${data.clients.map((client) => `<tr>
         <td><div class="row" style="gap:10px">${avatarHtml(client.name, 265, 'sm')}<div><div style="font-weight:700">${esc(client.name)}</div><div class="tiny muted">${esc(client.company || '—')}</div></div></div></td>
         <td><div class="small">${esc(client.email || '—')}</div><div class="tiny muted">${esc(client.phone || '')}</div></td>
         ${data.isAdmin ? `<td><span class="small">${esc(client.managerName || '—')}</span></td>` : ''}
         <td><span class="small">${client.programTitle ? esc(client.programTitle) : '<span class="muted">не выбрана</span>'}</span></td>
+        <td>${client.userId ? `${client.bonusPaid ? `<span class="chip green">бонусами</span><div class="tiny muted" style="margin-top:4px">${fmtMoney(client.bonusPaid)}</div>` : '<span class="chip gold">не оплачено</span>'}<div class="tiny muted" style="margin-top:4px">баланс ${fmtMoney(client.bonusBalance)}</div>` : '<span class="tiny muted">—</span>'}</td>
         <td>${chip(CLIENT_STATUS, client.status)}</td>
         <td><span class="small muted">${esc(client.source || '—')}</span></td>
-        <td><div class="row wrap">${client.userId ? `<button class="btn btn-sm btn-primary" data-chat-client="${client.userId}">${icon('chat', 13)} Написать</button>` : '<span class="tiny muted">нет аккаунта</span>'}<button class="btn btn-sm btn-ghost" data-edit-client="${client.id}">${icon('edit', 13)} Изменить</button></div></td>
+        <td><div class="row wrap">${client.userId && client.hasSurvey ? `<button class="btn btn-sm btn-ghost" data-curator-client="${client.id}">${icon('clipboard', 13)} Куратор</button>` : ''}${client.userId ? `<button class="btn btn-sm btn-primary" data-chat-client="${client.userId}">${icon('chat', 13)} Написать</button>` : '<span class="tiny muted">нет аккаунта</span>'}<button class="btn btn-sm btn-ghost" data-edit-client="${client.id}">${icon('edit', 13)} Изменить</button></div></td>
       </tr>`).join('')}</tbody>
     </table></div>` : emptyState('users', 'Клиентов пока нет', 'Добавьте первого клиента или выберите существующего студента.')}
   </div>`;
@@ -147,6 +148,7 @@ function bindClients(root, ctx, data) {
     if (client) clientModal(data, client, root, ctx);
   }));
   root.querySelectorAll('[data-chat-client]').forEach((btn) => btn.addEventListener('click', () => openClientChat(Number(btn.dataset.chatClient))));
+  root.querySelectorAll('[data-curator-client]').forEach((btn) => btn.addEventListener('click', () => openCuratorCard(Number(btn.dataset.curatorClient))));
 }
 
 function bindDocuments(root, ctx, data) {
@@ -196,6 +198,29 @@ async function openClientChat(userId) {
   try {
     const res = await post('/api/chats/personal', { userId });
     location.hash = `#/chats/${res.chatId}`;
+  } catch (err) { toast(err.message, 'error'); }
+}
+
+async function openCuratorCard(clientId) {
+  try {
+    const data = await get(`/api/manager/clients/${clientId}/curator-card`);
+    const s = data.survey;
+    const payment = data.payment || {};
+    const recommendations = (s?.recommendedCourses || []).map((course) => `<span class="chip">${esc(course.title || course.courseTitle || '')}</span>`).join('');
+    openModal(`<div class="modal-head"><div><div class="modal-title">Карточка для куратора</div><div class="modal-sub">${esc(data.client.name)}${data.client.company ? ' · ' + esc(data.client.company) : ''}</div></div><button class="icon-btn" data-close>${icon('close', 18)}</button></div>
+      <div class="row wrap" style="margin-bottom:14px">
+        <span class="chip green">${icon('coin', 13)} Оплата бонусами: ${fmtMoney(payment.bonusPaid || 0)}</span>
+        <span class="chip">${icon('wallet', 13)} Баланс бонусов: ${fmtMoney(payment.bonusBalance || 0)}</span>
+        ${data.client.programTitle ? `<span class="chip cyan">${esc(data.client.programTitle)}</span>` : ''}
+      </div>
+      ${s ? `
+        <div class="card card-pad" style="background:rgba(255,255,255,.02)">
+          <div class="row wrap" style="margin-bottom:10px"><span class="chip cyan">${esc(s.segmentLabel || s.segment || '')}</span>${recommendations}</div>
+          ${businessAnalysisHtml(s.businessAnalysis)}
+          ${businessTaskHtml(s.businessTask)}
+          ${s.personalAssignments?.length ? `<div class="tiny muted" style="margin-top:12px">Бизнес-задач по модулям: ${s.personalAssignments.length}</div>` : ''}
+        </div>` : `<div class="lesson-note"><div class="t">Анкета не заполнена</div><div class="x">Клиент привязан к студенту, но анкета поступления ещё не заполнена.</div></div>`}
+      <div class="modal-foot"><button class="btn btn-primary" data-close>Закрыть</button></div>`, { wide: true });
   } catch (err) { toast(err.message, 'error'); }
 }
 

@@ -156,7 +156,8 @@ POST /api/auth/2fa
 Доступ: роль `manager` работает со своими клиентами; `admin` и `superadmin` видят CRM всех менеджеров и могут вести документы, счета и чаты.
 
 - `GET /api/manager` → клиенты, документы, счета, студенты для привязки, менеджеры, профиль подписи/печати и статистика.
-- `POST /api/manager/clients`, `PATCH /api/manager/clients/:id`, `DELETE /api/manager/clients/:id` — простая CRM; поле `programId` задаёт программу клиента.
+- `POST /api/manager/clients`, `PATCH /api/manager/clients/:id`, `DELETE /api/manager/clients/:id` — простая CRM; поле `programId` задаёт программу клиента. В `GET /api/manager` клиенты содержат `bonusPaid`, `bonusBalance`, `bonusPurchases`, `hasSurvey` и `segmentLabel`.
+- `GET /api/manager/clients/:id/curator-card` — карточка куратора для привязанного студента: анкета, сегмент, бизнес-анализ, бизнес-задача, рекомендации и оплата бонусами.
 - `POST /api/manager/documents` — загрузка договора или спецификации (query: `clientId`, `type`, `parentId`, `title`, `number`; raw PDF/DOC/DOCX).
 - `POST /api/manager/invoices` → `{ clientId, amount, dueDate, title, number }` — выставление счёта.
 - `POST /api/manager/documents/:id/sign` — подпись договора, спецификации или счёта загруженными подписью и печатью.
