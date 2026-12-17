@@ -492,6 +492,48 @@ const ONBOARDING_SPECIALIZATIONS = {
 };
 const ONBOARDING_REFERRAL = { recommendation: 'рекомендация', search: 'поиск', social: 'соцсети', ads: 'реклама', partner: 'партнёр', other: 'другое' };
 const ONBOARDING_CONTACTS = { phone: 'телефон', email: 'email', messenger: 'мессенджер' };
+const ADMISSION_DOCUMENT_KINDS = {
+  passport: { label: 'Копия паспорта РФ', required: true, multiple: true },
+  snils: { label: 'СНИЛС', required: true, multiple: false },
+  education_diploma: { label: 'Копия диплома о высшем образовании', required: true, multiple: true },
+  education_other: { label: 'Иные документы об образовании', required: true, multiple: true }
+};
+
+function admissionDocumentsFor(userId) {
+  return db
+    .prepare(
+      `SELECT ad.id, ad.kind, ad.file_id, ad.uploaded_at, ad.admin_checked_at, ad.admin_signed_at,
+        f.original_name, f.mime, f.size
+       FROM admission_documents ad JOIN files f ON f.id = ad.file_id
+       WHERE ad.user_id = ? ORDER BY ad.id`
+    )
+    .all(userId)
+    .map((doc) => ({
+      id: doc.id,
+      kind: doc.kind,
+      label: ADMISSION_DOCUMENT_KINDS[doc.kind]?.label || doc.kind,
+      fileId: doc.file_id,
+      fileUrl: `/api/files/${doc.file_id}`,
+      name: doc.original_name,
+      mime: doc.mime,
+      size: doc.size,
+      uploadedAt: doc.uploaded_at,
+      adminCheckedAt: doc.admin_checked_at || null,
+      adminSignedAt: doc.admin_signed_at || null
+    }));
+}
+
+function ensureAdmissionDocuments(userId) {
+  const uploadedKinds = new Set(
+    db.prepare('SELECT DISTINCT kind FROM admission_documents WHERE user_id = ?').all(userId).map((row) => row.kind)
+  );
+  const missing = Object.entries(ADMISSION_DOCUMENT_KINDS)
+    .filter(([kind, meta]) => meta.required && !uploadedKinds.has(kind))
+    .map(([, meta]) => meta.label);
+  if (missing.length) {
+    throw new HttpError(400, `Загрузите обязательные документы: ${missing.join(', ')}`);
+  }
+}
 const SPECIALIZATION_KEYWORDS = {
   growth: ['рост', 'масштаб', 'стратег'],
   digital: ['цифр', 'трансформац', 'ai', 'данн', 'инновац'],
@@ -874,6 +916,7 @@ function buildOnboarding(answers, programId, courseId) {
 
 function saveOnboarding(user, body) {
   const answers = normalizeOnboardingAnswers(body.answers || {});
+  ensureAdmissionDocuments(user.id);
   const programId = body.programId ? Number(body.programId) : null;
   const courseId = body.courseId ? Number(body.courseId) : null;
   const built = buildOnboarding(answers, programId, courseId);
@@ -3899,13 +3942,62 @@ route('PATCH', /^\/api\/admin\/programs\/(\d+)\/courses$/, async (req, res, matc
 });
 
 // ─────────────────────────────── анкета поступления ───────────────────────────────
+route('POST', /^\/api\/onboarding\/documents$/, async (req, res) => {
+  const user = requireUser(req);
+  const kind = new URL(req.url, 'http://localhost').searchParams.get('kind') || '';
+  const meta = ADMISSION_DOCUMENT_KINDS[kind];
+  if (!meta) throw new HttpError(400, 'Неизвестный тип документа');
+  const file = await saveUpload(req, user, { scope: 'admission_document', courseId: null, lessonId: null });
+  try {
+    if (!['application/pdf', 'image/jpeg', 'image/png'].includes(file.mime)) {
+      throw new HttpError(400, 'Документ должен быть PDF, JPG или PNG');
+    }
+    const ins = db.prepare('INSERT INTO admission_documents (user_id, kind, file_id, uploaded_at) VALUES (?,?,?,?)').run(
+      user.id,
+      kind,
+      file.id,
+      now()
+    );
+    audit(user.id, 'admission_document.upload', 'file', file.id, { kind });
+    sendJson(res, 201, {
+      document: {
+        id: Number(ins.lastInsertRowid),
+        kind,
+        label: meta.label,
+        fileId: file.id,
+        fileUrl: `/api/files/${file.id}`,
+        name: file.original_name,
+        mime: file.mime,
+        size: file.size,
+        uploadedAt: now()
+      }
+    });
+  } catch (err) {
+    removeUploadedFile(file);
+    throw err;
+  }
+});
+
+route('DELETE', /^\/api\/onboarding\/documents\/(\d+)$/, async (req, res, match) => {
+  const user = requireUser(req);
+  const doc = db
+    .prepare('SELECT ad.*, f.stored_name FROM admission_documents ad JOIN files f ON f.id = ad.file_id WHERE ad.id = ?')
+    .get(Number(match[1]));
+  if (!doc) throw new HttpError(404, 'Документ не найден');
+  if (doc.user_id !== user.id && !isAdmin(user)) throw new HttpError(403, 'Нет доступа');
+  db.prepare('DELETE FROM admission_documents WHERE id = ?').run(doc.id);
+  removeUploadedFile({ id: doc.file_id, stored_name: doc.stored_name });
+  audit(user.id, 'admission_document.delete', 'file', doc.file_id, { kind: doc.kind });
+  sendJson(res, 200, { ok: true });
+});
+
 route('GET', /^\/api\/onboarding$/, async (req, res) => {
   const user = requireUser(req);
   const row = db.prepare('SELECT * FROM onboarding_surveys WHERE user_id = ?').get(user.id);
   const programs = db.prepare("SELECT id, title, slug FROM programs WHERE status = 'published' ORDER BY id").all();
   const courses = db.prepare("SELECT id, title, slug FROM courses WHERE status = 'published' ORDER BY sort, id").all();
   const profile = { fullName: user.name || '', email: user.email || '', phone: user.phone || '', city: user.city || '' };
-  sendJson(res, 200, { ...onboardingResponse(row), programs, courses, profile });
+  sendJson(res, 200, { ...onboardingResponse(row), programs, courses, profile, documents: admissionDocumentsFor(user.id), documentKinds: ADMISSION_DOCUMENT_KINDS });
 });
 
 route('POST', /^\/api\/onboarding$/, async (req, res) => {
@@ -4040,8 +4132,29 @@ route('GET', /^\/api\/admin\/documents$/, async (req, res) => {
     .all();
   const programs = db.prepare('SELECT id, title, status FROM programs ORDER BY title').all();
   const courses = db.prepare('SELECT id, title, status FROM courses ORDER BY title').all();
+  const admissionDocuments = db
+    .prepare(
+      `SELECT ad.*, u.name user_name, u.email user_email, f.original_name
+       FROM admission_documents ad JOIN users u ON u.id = ad.user_id JOIN files f ON f.id = ad.file_id
+       ORDER BY ad.uploaded_at DESC`
+    )
+    .all()
+    .map((doc) => ({
+      id: doc.id,
+      userId: doc.user_id,
+      userName: doc.user_name,
+      userEmail: doc.user_email,
+      kind: doc.kind,
+      kindLabel: ADMISSION_DOCUMENT_KINDS[doc.kind]?.label || doc.kind,
+      fileUrl: `/api/files/${doc.file_id}`,
+      fileName: doc.original_name,
+      uploadedAt: doc.uploaded_at,
+      adminCheckedAt: doc.admin_checked_at || null,
+      adminSignedAt: doc.admin_signed_at || null
+    }));
   sendJson(res, 200, {
     uploaded,
+    admissionDocuments,
     finalDocuments,
     students,
     programs,
@@ -4051,6 +4164,8 @@ route('GET', /^\/api\/admin\/documents$/, async (req, res) => {
       uploaded: uploaded.length,
       uploadedWithFile: uploaded.filter((doc) => doc.signedFileUrl).length,
       uploadedPending: uploaded.filter((doc) => doc.signedFileUrl && !doc.adminSignedAt).length,
+      admissionTotal: admissionDocuments.length,
+      admissionPending: admissionDocuments.filter((doc) => !doc.adminSignedAt).length,
       finalTotal: finalDocuments.length,
       finalPending: finalDocuments.filter((doc) => ['uploaded', 'verified'].includes(doc.status)).length,
       finalSigned: finalDocuments.filter((doc) => doc.status === 'signed').length
@@ -4121,6 +4236,27 @@ route('POST', /^\/api\/admin\/documents\/final\/(\d+)\/sign$/, async (req, res, 
   notify(cert.user_id, `Выпускной документ ${cert.number} подписан и доступен в разделе «Документы».`, 'document', '#/documents');
   audit(admin.id, 'admin.document.final_sign', 'certificate', cert.id, { studentId: cert.user_id });
   sendJson(res, 200, { ok: true, status: 'signed' });
+});
+
+route('POST', /^\/api\/admin\/admission-documents\/(\d+)\/check$/, async (req, res, match) => {
+  const admin = requireRole(req, ['admin', 'superadmin']);
+  const doc = db.prepare('SELECT * FROM admission_documents WHERE id = ?').get(Number(match[1]));
+  if (!doc) throw new HttpError(404, 'Документ не найден');
+  db.prepare('UPDATE admission_documents SET admin_checked_at = ?, admin_checked_by = ? WHERE id = ?').run(now(), admin.id, doc.id);
+  audit(admin.id, 'admin.admission_document.check', 'admission_document', doc.id, { studentId: doc.user_id });
+  sendJson(res, 200, { ok: true });
+});
+
+route('POST', /^\/api\/admin\/admission-documents\/(\d+)\/sign$/, async (req, res, match) => {
+  const admin = requireRole(req, ['admin', 'superadmin']);
+  const doc = db.prepare('SELECT * FROM admission_documents WHERE id = ?').get(Number(match[1]));
+  if (!doc) throw new HttpError(404, 'Документ не найден');
+  const at = now();
+  db.prepare(
+    'UPDATE admission_documents SET admin_checked_at = COALESCE(admin_checked_at, ?), admin_checked_by = COALESCE(admin_checked_by, ?), admin_signed_at = ?, admin_signed_by = ? WHERE id = ?'
+  ).run(at, admin.id, at, admin.id, doc.id);
+  audit(admin.id, 'admin.admission_document.sign', 'admission_document', doc.id, { studentId: doc.user_id });
+  sendJson(res, 200, { ok: true });
 });
 
 route('POST', /^\/api\/admin\/documents\/(\d+)\/check$/, async (req, res, match) => {

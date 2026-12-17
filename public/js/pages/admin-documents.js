@@ -26,9 +26,25 @@ export async function render(root, ctx) {
     </div>
     <div class="kpi-grid" style="margin-bottom:18px">
       <div class="kpi"><div class="k-icon">${icon('upload', 17)}</div><div class="k-val">${data.stats.uploadedWithFile}</div><div class="k-lbl">загружено документов</div></div>
-      <div class="kpi"><div class="k-icon">${icon('check-circle', 17)}</div><div class="k-val">${data.stats.uploadedPending}</div><div class="k-lbl">ждут подписи школы</div></div>
+      <div class="kpi"><div class="k-icon">${icon('clipboard', 17)}</div><div class="k-val">${data.stats.admissionTotal}</div><div class="k-lbl">документов абитуриентов</div></div>
+      <div class="kpi"><div class="k-icon">${icon('check-circle', 17)}</div><div class="k-val">${data.stats.admissionPending}</div><div class="k-lbl">ждут подписи школы</div></div>
       <div class="kpi"><div class="k-icon">${icon('certificate', 17)}</div><div class="k-val">${data.stats.finalTotal}</div><div class="k-lbl">выпускных документов</div></div>
       <div class="kpi"><div class="k-icon">${icon('shield', 17)}</div><div class="k-val">${data.stats.finalPending}</div><div class="k-lbl">ждут проверки/подписи</div></div>
+    </div>
+
+    <div class="card card-pad" style="margin-bottom:18px">
+      <div class="card-head"><div><div class="card-title">${icon('clipboard', 18)} Документы абитуриентов</div><div class="card-sub">Паспорт, СНИЛС, диплом и иные документы об образовании из анкеты поступления</div></div><span class="chip">${data.stats.admissionTotal}</span></div>
+      ${data.admissionDocuments?.length ? `<div class="table-wrap"><table class="table">
+        <thead><tr><th>Слушатель</th><th>Документ</th><th>Файл</th><th>Проверка школы</th><th>Подпись школы</th><th></th></tr></thead>
+        <tbody>${data.admissionDocuments.map((doc) => `<tr>
+          <td><div style="font-weight:700">${esc(doc.userName)}</div><div class="tiny muted">${esc(doc.userEmail)}</div></td>
+          <td><div style="font-weight:600">${esc(doc.kindLabel)}</div><div class="tiny muted">${fmtDate(doc.uploadedAt)}</div></td>
+          <td>${docFileLink(doc.fileUrl, 'Открыть')}</td>
+          <td>${doc.adminCheckedAt ? `<span class="chip green">проверен</span><div class="tiny muted">${fmtDate(doc.adminCheckedAt)}</div>` : '<span class="chip gold">ожидает</span>'}</td>
+          <td>${doc.adminSignedAt ? `<span class="chip green">подписан</span><div class="tiny muted">${fmtDate(doc.adminSignedAt)}</div>` : '<span class="chip gold">ожидает</span>'}</td>
+          <td><div class="row wrap">${!doc.adminCheckedAt ? `<button class="btn btn-sm btn-ghost" data-admission-check="${doc.id}">${icon('check', 13)} Проверить</button>` : ''}${!doc.adminSignedAt ? `<button class="btn btn-sm btn-primary" data-admission-sign="${doc.id}">${icon('edit', 13)} Подписать</button>` : ''}</div></td>
+        </tr>`).join('')}</tbody>
+      </table></div>` : emptyState('clipboard', 'Документы абитуриентов не загружены', 'Они появятся после заполнения анкеты поступления.')}
     </div>
 
     <div class="card card-pad" style="margin-bottom:18px">
@@ -61,6 +77,8 @@ export async function render(root, ctx) {
     </div>`;
 
   root.querySelector('[data-upload-final]')?.addEventListener('click', () => uploadFinalModal(data, root, ctx));
+  root.querySelectorAll('[data-admission-check]').forEach((btn) => btn.addEventListener('click', () => runAction(`/api/admin/admission-documents/${btn.dataset.admissionCheck}/check`, 'Документ абитуриента проверен', root, ctx)));
+  root.querySelectorAll('[data-admission-sign]').forEach((btn) => btn.addEventListener('click', () => runAction(`/api/admin/admission-documents/${btn.dataset.admissionSign}/sign`, 'Документ абитуриента подписан', root, ctx)));
   root.querySelectorAll('[data-doc-check]').forEach((btn) => btn.addEventListener('click', () => runAction(`/api/admin/documents/${btn.dataset.docCheck}/check`, 'Документ проверен', root, ctx)));
   root.querySelectorAll('[data-doc-sign]').forEach((btn) => btn.addEventListener('click', () => runAction(`/api/admin/documents/${btn.dataset.docSign}/sign`, 'Документ подписан школой', root, ctx)));
   root.querySelectorAll('[data-final-check]').forEach((btn) => btn.addEventListener('click', () => runAction(`/api/admin/documents/final/${btn.dataset.finalCheck}/check`, 'Выпускной документ проверен', root, ctx)));

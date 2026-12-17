@@ -236,6 +236,15 @@ CREATE TABLE IF NOT EXISTS documents (
   created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS admission_documents (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL,
+  file_id INTEGER NOT NULL REFERENCES files(id) ON DELETE CASCADE,
+  uploaded_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_admission_documents_user ON admission_documents(user_id);
+
 CREATE TABLE IF NOT EXISTS chats (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   type TEXT NOT NULL,
@@ -332,6 +341,10 @@ ensureColumn('certificates', 'verified_by', 'INTEGER');
 ensureColumn('certificates', 'signed_at', 'TEXT');
 ensureColumn('certificates', 'signed_by', 'INTEGER');
 ensureColumn('certificates', 'comment', 'TEXT');
+ensureColumn('admission_documents', 'admin_checked_at', 'TEXT');
+ensureColumn('admission_documents', 'admin_checked_by', 'INTEGER');
+ensureColumn('admission_documents', 'admin_signed_at', 'TEXT');
+ensureColumn('admission_documents', 'admin_signed_by', 'INTEGER');
 
 db.exec(`
 CREATE TABLE IF NOT EXISTS files (

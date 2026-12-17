@@ -1,4 +1,4 @@
-import { get, post } from '../api.js';
+import { get, post, del } from '../api.js';
 import { businessAnalysisHtml, businessTaskHtml, emptyState, esc, icon, qs, qsa, toast } from '../ui.js';
 
 const CONTACTS = { phone: 'Телефон', email: 'Email', messenger: 'Мессенджер' };
@@ -73,8 +73,16 @@ const STEP_TITLES = [
   'Цели на 12–18 месяцев',
   'Опыт обучения',
   'Специализация',
-  'Дополнительно'
+  'Дополнительно',
+  'Документы'
 ];
+
+const ADMISSION_DOCS = {
+  passport: { label: 'Копия паспорта РФ', hint: 'Все заполненные страницы паспорта', multiple: true },
+  snils: { label: 'СНИЛС', hint: 'Страховое свидетельство или уведомление о регистрации', multiple: false },
+  education_diploma: { label: 'Копия диплома о высшем образовании', hint: 'Диплом и приложение к диплому', multiple: true },
+  education_other: { label: 'Иные документы об образовании', hint: 'Дипломы, удостоверения, сертификаты о дополнительном образовании', multiple: true }
+};
 
 const SEGMENT_ICON = {
   A: 'layers',
@@ -132,6 +140,30 @@ function stepHtml(step, title, body) {
     <div class="survey-step-head"><span class="survey-step-num">${String(step).padStart(2, '0')}</span><div><div class="survey-step-title">${esc(title)}</div><div class="tiny muted">Шаг ${step} из ${STEP_TITLES.length}</div></div></div>
     ${body}
   </section>`;
+}
+
+function admissionDocsHtml(data) {
+  const docs = data.documents || [];
+  const cards = Object.entries(ADMISSION_DOCS).map(([kind, meta]) => {
+    const uploaded = docs.filter((doc) => doc.kind === kind);
+    return `<div class="admission-upload-card" data-admission-upload data-admission-kind="${kind}" data-admission-required="1">
+      <div class="between" style="gap:10px;align-items:flex-start">
+        <div><div class="admission-upload-title">${esc(meta.label)} <span class="req-star">*</span></div><div class="tiny muted">${esc(meta.hint)}</div></div>
+        <span class="chip ${uploaded.length ? 'green' : 'gold'}">${uploaded.length ? 'загружено' : 'обязательно'}</span>
+      </div>
+      <div class="admission-file-list">
+        ${uploaded.map((doc) => `<div class="admission-file" data-admission-file="${doc.id}">
+          <a href="${esc(doc.fileUrl)}" target="_blank" rel="noopener">${icon('document', 13)} ${esc(doc.name)}</a>
+          <button type="button" class="file-remove" data-remove-admission="${doc.id}" aria-label="Удалить документ">${icon('close', 14)}</button>
+        </div>`).join('')}
+      </div>
+      <label class="btn btn-sm btn-ghost upload-label">${icon('upload', 14)} Загрузить ${meta.multiple ? 'файлы' : 'файл'}
+        <input type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" ${meta.multiple ? 'multiple' : ''} data-admission-input="${kind}" />
+      </label>
+    </div>`;
+  }).join('');
+  return `<div class="admission-upload-grid">${cards}</div>
+    <div class="tiny muted" style="margin-top:14px">Форматы: PDF, JPG, PNG. До 20 МБ на файл. Документы можно загрузить несколько раз для паспорта и дополнительных документов.</div>`;
 }
 
 function formHtml(data, ctx) {
@@ -227,14 +259,15 @@ function formHtml(data, ctx) {
       <div class="span-2">${inputHtml('curatorQuestions', 'Есть ли у вас вопросы к куратору', value('curatorQuestions'), { required: false, textarea: true, rows: 3, placeholder: 'По желанию' })}</div>
     </div>
     <label class="consent-line"><input type="checkbox" name="consentPersonalData" required ${a.consentPersonalData ? 'checked' : ''}><span>Согласен на обработку персональных данных *</span></label>
-    <label class="consent-line"><input type="checkbox" name="consentMarketing" ${a.consentMarketing ? 'checked' : ''}><span>Согласен на получение информационных рассылок</span></label>`)
+    <label class="consent-line"><input type="checkbox" name="consentMarketing" ${a.consentMarketing ? 'checked' : ''}><span>Согласен на получение информационных рассылок</span></label>`),
+    stepHtml(10, STEP_TITLES[9], admissionDocsHtml(data))
   ];
 
   return `<div class="page-head">
       <div>
         <div class="eyebrow">${icon('clipboard', 13)} Поступление в ICMC</div>
         <div class="h1">Анкета при поступлении на программу MBA</div>
-        <div class="sub">Программы ICMC созданы для собственников бизнеса. Анкета занимает 15–20 минут: она поможет определить сегмент, подобрать модули и сформировать бизнес-задачи по данным анкеты. Все вопросы со звёздочкой обязательны.</div>
+        <div class="sub">Программы ICMC созданы для собственников бизнеса. Анкета занимает 15–20 минут: она поможет определить сегмент, подобрать модули и сформировать бизнес-задачи по данным анкеты. В конце потребуется загрузить копии паспорта, СНИЛС и документов об образовании. Все вопросы со звёздочкой обязательны.</div>
       </div>
       <div class="row wrap"><a class="btn btn-ghost" href="#/dashboard">${icon('arrow-left', 14)} В кабинет</a></div>
     </div>
@@ -242,7 +275,7 @@ function formHtml(data, ctx) {
       <form class="card card-pad onboarding-form" id="onboarding-form" novalidate>
         <div class="survey-top">
           <div class="survey-progress"><i id="survey-progress-bar"></i></div>
-          <div class="between small muted"><span id="survey-step-label">Шаг 1 из 9</span><span>Обязательные вопросы отмечены *</span></div>
+          <div class="between small muted"><span id="survey-step-label">Шаг 1 из 10</span><span>Обязательные вопросы отмечены *</span></div>
         </div>
         ${sections.join('')}
         <div class="survey-nav">
@@ -317,6 +350,13 @@ function validateStep(form, stepEl, { silent = false } = {}) {
       return false;
     }
   }
+  for (const block of stepEl.querySelectorAll('[data-admission-upload]')) {
+    if (!block.querySelector('[data-admission-file]')) {
+      const label = ADMISSION_DOCS[block.dataset.admissionKind]?.label || 'документ';
+      toast(`Загрузите обязательный документ: ${label}`, 'error');
+      return false;
+    }
+  }
   return true;
 }
 
@@ -383,6 +423,55 @@ function answersFromForm(form) {
   };
 }
 
+async function uploadAdmissionFiles(form, input) {
+  const kind = input.dataset.admissionInput;
+  const files = [...(input.files || [])];
+  if (!files.length) return;
+  const card = input.closest('[data-admission-upload]');
+  const list = card?.querySelector('.admission-file-list');
+  input.disabled = true;
+  try {
+    for (const file of files) {
+      if (file.size > 20 * 1024 * 1024) throw new Error(`Файл «${file.name}» больше 20 МБ`);
+      const response = await fetch(`/api/onboarding/documents?kind=${encodeURIComponent(kind)}`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          'X-File-Name': encodeURIComponent(file.name),
+          'Content-Type': file.type || 'application/octet-stream'
+        },
+        body: file
+      });
+      const payload = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(payload?.error || 'Не удалось загрузить документ');
+      list.insertAdjacentHTML(
+        'beforeend',
+        `<div class="admission-file" data-admission-file="${payload.document.id}">
+          <a href="${esc(payload.document.fileUrl)}" target="_blank" rel="noopener">${icon('document', 13)} ${esc(payload.document.name)}</a>
+          <button type="button" class="file-remove" data-remove-admission="${payload.document.id}" aria-label="Удалить документ">${icon('close', 14)}</button>
+        </div>`
+      );
+    }
+    toast('Документ загружен', 'success');
+  } catch (err) {
+    toast(err.message, 'error');
+  } finally {
+    input.value = '';
+    input.disabled = false;
+    updateAdmissionCardState(card);
+  }
+}
+
+function updateAdmissionCardState(card) {
+  if (!card) return;
+  const count = card.querySelectorAll('[data-admission-file]').length;
+  const chip = card.querySelector('.chip');
+  if (chip) {
+    chip.className = `chip ${count ? 'green' : 'gold'}`;
+    chip.textContent = count ? 'загружено' : 'обязательно';
+  }
+}
+
 function renderForm(root, ctx, data) {
   root.innerHTML = formHtml(data, ctx);
   const form = qs('#onboarding-form', root);
@@ -390,6 +479,21 @@ function renderForm(root, ctx, data) {
   syncOtherFields(form);
   form.addEventListener('change', (e) => {
     if (e.target.matches('select, input[type="checkbox"]')) syncOtherFields(form);
+    const input = e.target.closest('[data-admission-input]');
+    if (input) uploadAdmissionFiles(form, input);
+  });
+  form.addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-remove-admission]');
+    if (!btn) return;
+    try {
+      await del(`/api/onboarding/documents/${btn.dataset.removeAdmission}`);
+      const card = btn.closest('[data-admission-upload]');
+      btn.closest('[data-admission-file]')?.remove();
+      updateAdmissionCardState(card);
+      toast('Документ удалён', 'success');
+    } catch (err) {
+      toast(err.message, 'error');
+    }
   });
   qs('[data-survey-next]', form).addEventListener('click', () => {
     const current = Number(form.dataset.step);
