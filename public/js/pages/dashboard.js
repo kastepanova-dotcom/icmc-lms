@@ -137,7 +137,7 @@ export async function render(root, ctx) {
   </div>
 
   <div class="kpi-grid">
-    <div class="kpi"><div class="k-icon">${icon('coin', 17)}</div><div class="k-val">${fmtNum(stats.balance)} <span style="font-size:13px;color:var(--muted)">₡</span></div><div class="k-lbl">баланс кошелька</div><div class="k-sub">${icon('wallet', 12)} 1 ₡ = 1 ₽</div></div>
+    <div class="kpi"><div class="k-icon">${icon('coin', 17)}</div><div class="k-val">${fmtNum(stats.balance)} <span style="font-size:13px;color:var(--muted)">₡</span></div><div class="k-lbl">баланс бонусов</div><div class="k-sub">${icon('wallet', 12)} 1 ₡ = 1 ₽</div></div>
     <div class="kpi"><div class="k-icon">${icon('book-open', 17)}</div><div class="k-val">${stats.lessonsDone}</div><div class="k-lbl">уроков пройдено</div><div class="k-sub">${icon('flame', 12)} серия ${stats.streak} ${stats.streak === 1 ? 'день' : 'дней'}</div></div>
     <div class="kpi"><div class="k-icon">${icon('certificate', 17)}</div><div class="k-val">${stats.certificates}</div><div class="k-lbl">сертификатов и дипломов</div><div class="k-sub">${icon('check-circle', 12)} верификация онлайн</div></div>
     <div class="kpi"><div class="k-icon">${icon('trophy', 17)}</div><div class="k-val">#${stats.rank}</div><div class="k-lbl">место в рейтинге</div><div class="k-sub">${icon('users', 12)} среди ${data.leaderboard.length ? 'студентов школы' : 'студентов'}</div></div>

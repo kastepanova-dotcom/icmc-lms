@@ -517,7 +517,7 @@ export function addCredits(userId, amount, type, description) {
   if (!user) throw new Error('Пользователь не найден');
   const balance = user.credits + amount;
   if (balance < 0) {
-    const err = new Error('Недостаточно средств на кошельке');
+    const err = new Error('Недостаточно бонусов на бонусном счёте');
     err.status = 402;
     err.code = 'INSUFFICIENT_CREDITS';
     throw err;

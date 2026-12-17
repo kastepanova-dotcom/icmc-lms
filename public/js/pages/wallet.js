@@ -3,7 +3,7 @@ import { emptyState, esc, fmtDate, fmtMoney, fmtNum, icon, qs, timeAgo, toast } 
 
 export async function render(root, ctx) {
   const data = await get('/api/wallet');
-  ctx?.setTitle('Кошелёк', '');
+  ctx?.setTitle('Бонусы', '');
   if (ctx?.query?.get('paid') === '1') toast('Оплата принята. Баланс обновится после подтверждения Robokassa.', 'success');
   if (ctx?.query?.get('failed') === '1') toast('Платёж не завершён. Вы можете попробовать снова.', 'error');
   const txIcon = { topup: 'download', purchase: 'book-open', cashback: 'coin', bonus: 'sparkles', refund: 'refresh' };
@@ -12,9 +12,9 @@ export async function render(root, ctx) {
   root.innerHTML = `
     <div class="page-head">
       <div>
-        <div class="eyebrow">Learn &amp; Earn</div>
-        <div class="h1" style="margin-top:8px">Кошелёк</div>
-        <div class="sub">1 кредит = 1 рубль. Оплачивайте обучение и возвращайте до 20% за успешное завершение курсов.</div>
+        <div class="eyebrow">Бонусная программа</div>
+        <div class="h1" style="margin-top:8px">Бонусы</div>
+        <div class="sub">1 бонус = 1 рубль. Оплачивайте обучение бонусами и возвращайте до 20% за успешное завершение курсов.</div>
       </div>
       <a class="btn btn-ghost" href="#/documents">${icon('receipt', 15)} Документы</a>
     </div>
@@ -23,19 +23,19 @@ export async function render(root, ctx) {
       <div class="dash-col">
         <div class="balance-card">
           <div class="between">
-            <div class="eyebrow" style="color:#f8dfa3">Доступный баланс</div>
+            <div class="eyebrow" style="color:#f8dfa3">Доступно бонусов</div>
             <span class="chip gold">${icon('shield', 12)} защищён</span>
           </div>
           <div class="amount">${fmtNum(data.balance)} <small>₡</small></div>
-          <div class="rate">1 кредит = 1 ₽ · средства зачисляются мгновенно</div>
+          <div class="rate">1 бонус = 1 ₽ · бонусы зачисляются мгновенно</div>
           <div class="topup-grid">
             ${[10000, 30000, 50000, 100000].map((a) => `<button class="topup-amount" data-topup="${a}">+${fmtNum(a)}</button>`).join('')}
           </div>
           <div class="row" style="gap:8px">
             <input class="input" id="custom-topup" type="number" min="1000" max="1000000" step="1000" placeholder="Своя сумма, ₽" style="flex:1" />
-            <button class="btn btn-gold" id="topup-btn">Пополнить</button>
+            <button class="btn btn-gold" id="topup-btn">Начислить</button>
           </div>
-          <div class="tiny muted" style="margin-top:10px">${icon('info', 12)} Демо-пополнение: мгновенно, без реального списания.</div>
+          <div class="tiny muted" style="margin-top:10px">${icon('info', 12)} Демо-начисление: мгновенно, без реального списания.</div>
           <div class="divider"></div>
           <div class="between">
             <div class="eyebrow">Оплата картой</div>
@@ -46,7 +46,7 @@ export async function render(root, ctx) {
                 <input class="input" id="robo-amount" type="number" min="1000" max="1000000" step="100" placeholder="Сумма, ₽" value="10000" style="flex:1" />
                 <button class="btn btn-primary" id="robo-pay">${icon('credit-card', 15)} Оплатить</button>
               </div>
-              <div class="tiny muted" style="margin-top:8px">Переход на защищённую страницу Robokassa. Кошелёк пополнится после подтверждения платежа.</div>`
+              <div class="tiny muted" style="margin-top:8px">Переход на защищённую страницу Robokassa. Бонусный счёт пополнится после подтверждения платежа.</div>`
             : `<div class="tiny muted" style="margin-top:8px;line-height:1.6">Для реальных платежей добавьте <b>ROBOKASSA_MERCHANT_LOGIN</b>, <b>ROBOKASSA_PASSWORD1</b> и <b>ROBOKASSA_PASSWORD2</b> в <code>.env</code> и перезапустите сервер.</div>`}
         </div>
 
@@ -58,15 +58,15 @@ export async function render(root, ctx) {
                 <div class="grow" style="min-width:0"><div class="desc truncate">${esc(t.description || typeLabel[t.type] || 'Операция')}</div><div class="date">${fmtDate(t.createdAt)}</div></div>
                 <div class="tx-amount ${t.amount > 0 ? 'plus' : 'minus'}">${t.amount > 0 ? '+' : ''}${fmtNum(t.amount)} ₡</div>
               </div>`).join('')
-            : emptyState('receipt', 'Операций пока нет', 'Пополните кошелёк или откройте первый курс.')}
+            : emptyState('receipt', 'Операций пока нет', 'Пополните бонусный счёт или откройте первый курс.')}
         </div>
       </div>
 
       <div class="dash-col">
         <div class="card card-pad">
           <div class="card-title" style="margin-bottom:14px">${icon('chart', 18)} Ваша экономика</div>
-          <div class="between" style="padding:9px 0"><span class="small muted">Всего пополнено</span><b>${fmtMoney(data.totals.topup)}</b></div>
-          <div class="between" style="padding:9px 0"><span class="small muted">Инвестировано в обучение</span><b>${fmtMoney(data.totals.spent)}</b></div>
+          <div class="between" style="padding:9px 0"><span class="small muted">Всего начислено</span><b>${fmtMoney(data.totals.topup)}</b></div>
+          <div class="between" style="padding:9px 0"><span class="small muted">Потрачено на обучение</span><b>${fmtMoney(data.totals.spent)}</b></div>
           <div class="between" style="padding:9px 0"><span class="small muted">Возвращено кэшбэком</span><b class="gold">${fmtMoney(data.totals.cashback)}</b></div>
           <div class="divider"></div>
           <div class="between"><span class="small muted">Эффективная стоимость</span><b class="green">${data.totals.spent ? Math.round((1 - data.totals.cashback / data.totals.spent) * 100) : 0}% от прайса</b></div>
@@ -75,12 +75,12 @@ export async function render(root, ctx) {
         <div class="card card-pad">
           <div class="card-title" style="margin-bottom:12px">${icon('sparkles', 18)} Как работает кэшбэк</div>
           <div class="stack" style="gap:12px">
-            <div class="row" style="align-items:flex-start"><span class="chip gold">1</span><div class="small muted" style="line-height:1.6">Оплачиваете курс или программу с кошелька.</div></div>
+            <div class="row" style="align-items:flex-start"><span class="chip gold">1</span><div class="small muted" style="line-height:1.6">Оплачиваете курс или программу с бонусного счёта.</div></div>
             <div class="row" style="align-items:flex-start"><span class="chip gold">2</span><div class="small muted" style="line-height:1.6">Проходите все уроки и защищаете итоговый проект.</div></div>
             <div class="row" style="align-items:flex-start"><span class="chip gold">3</span><div class="small muted" style="line-height:1.6">Кэшбэк 20% возвращается на баланс в зависимости от оценки: 5 — 100%, 4 — 80%, 3 — 50%.</div></div>
           </div>
           <div class="divider"></div>
-          <div class="tiny muted" style="line-height:1.6">Накопленные кредиты можно направить на следующий модуль или полную программу MBA.</div>
+          <div class="tiny muted" style="line-height:1.6">Накопленные бонусы можно направить на следующий модуль или полную программу MBA.</div>
         </div>
 
         <div class="card card-pad" style="text-align:center">
@@ -98,7 +98,7 @@ export async function render(root, ctx) {
     try {
       await post('/api/wallet/topup', { amount: value });
       await refreshMe();
-      toast(`Кошелёк пополнен на ${fmtMoney(value)}`, 'success');
+      toast(`Бонусы начислены: ${fmtMoney(value)}`, 'success');
       await render(root, ctx);
     } catch (err) {
       toast(err.message, 'error');

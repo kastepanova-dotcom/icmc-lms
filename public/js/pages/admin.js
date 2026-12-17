@@ -41,7 +41,7 @@ async function renderOverview(root, ctx) {
 
     <div class="kpi-grid">
       <div class="kpi"><div class="k-icon">${icon('users', 17)}</div><div class="k-val">${k.students}</div><div class="k-lbl">студентов</div><div class="k-sub">${k.active7} активны за 7 дней</div></div>
-      <div class="kpi"><div class="k-icon">${icon('coin', 17)}</div><div class="k-val">${fmtNum(k.topups)} <span style="font-size:12px;color:var(--muted)">₡</span></div><div class="k-lbl">пополнения кошельков</div><div class="k-sub">${fmtNum(k.purchases)} ₡ оплачено курсов</div></div>
+      <div class="kpi"><div class="k-icon">${icon('coin', 17)}</div><div class="k-val">${fmtNum(k.topups)} <span style="font-size:12px;color:var(--muted)">₡</span></div><div class="k-lbl">пополнения бонусных счетов</div><div class="k-sub">${fmtNum(k.purchases)} ₡ оплачено курсов</div></div>
       <div class="kpi"><div class="k-icon">${icon('check-circle', 17)}</div><div class="k-val">${data.completionRate}%</div><div class="k-lbl">завершаемость курсов</div><div class="k-sub">${k.completed} из ${k.enrollments} зачислений</div></div>
       <div class="kpi"><div class="k-icon">${icon('certificate', 17)}</div><div class="k-val">${k.certificates}</div><div class="k-lbl">выдано документов</div><div class="k-sub">${k.pending} работ на проверке</div></div>
     </div>
@@ -397,14 +397,14 @@ async function renderFinance(root, ctx) {
   ctx?.setTitle('Финансы', 'Администрирование');
   root.innerHTML = `
     <div class="page-head">
-      <div><div class="eyebrow">Администрирование</div><div class="h1" style="margin-top:8px">Финансы</div><div class="sub">Движение средств по кошелькам, оплаты обучения и кэшбэк.</div></div>
+      <div><div class="eyebrow">Администрирование</div><div class="h1" style="margin-top:8px">Финансы</div><div class="sub">Движение средств по бонусным счетам, оплаты обучения и кэшбэк.</div></div>
       ${tabBar('finance')}
     </div>
     <div class="kpi-grid">
       <div class="kpi"><div class="k-icon">${icon('download', 17)}</div><div class="k-val">${fmtNum(data.totals.topup)} <span style="font-size:12px;color:var(--muted)">₡</span></div><div class="k-lbl">пополнения</div></div>
       <div class="kpi"><div class="k-icon">${icon('book-open', 17)}</div><div class="k-val">${fmtNum(data.totals.purchase)} <span style="font-size:12px;color:var(--muted)">₡</span></div><div class="k-lbl">оплачено обучения</div></div>
       <div class="kpi"><div class="k-icon">${icon('coin', 17)}</div><div class="k-val">${fmtNum(data.totals.cashback)} <span style="font-size:12px;color:var(--muted)">₡</span></div><div class="k-lbl">кэшбэк</div></div>
-      <div class="kpi"><div class="k-icon">${icon('wallet', 17)}</div><div class="k-val">${fmtNum(data.totals.outstanding)} <span style="font-size:12px;color:var(--muted)">₡</span></div><div class="k-lbl">остатки на кошельках</div></div>
+      <div class="kpi"><div class="k-icon">${icon('wallet', 17)}</div><div class="k-val">${fmtNum(data.totals.outstanding)} <span style="font-size:12px;color:var(--muted)">₡</span></div><div class="k-lbl">остатки на бонусных счетах</div></div>
     </div>
     <div class="card card-pad">
       <div class="card-head"><div><div class="card-title">${icon('receipt', 18)} Последние операции</div><div class="card-sub">${data.transactions.length} записей</div></div><span class="chip">1 ₡ = 1 ₽</span></div>
@@ -518,7 +518,7 @@ async function renderAudit(root, ctx) {
     'lesson.create': 'Создание урока',
     'lesson.delete': 'Удаление урока',
     'profile.update': 'Обновление профиля',
-    'wallet.topup': 'Пополнение кошелька',
+    'wallet.topup': 'Пополнение бонусного счёта',
     'admin.user.update': 'Изменение пользователя',
     'cohort.create': 'Создание когорты',
     'cohort.add_student': 'Добавление в когорту',

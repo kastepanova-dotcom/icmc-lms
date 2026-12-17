@@ -1801,7 +1801,7 @@ route('POST', /^\/api\/auth\/register$/, async (req, res) => {
     .run(email, hashPassword(password), name, 'student', 0, 'active', 1, now());
   const userId = Number(resIns.lastInsertRowid);
   addCredits(userId, 30000, 'bonus', 'Приветственный бонус платформы');
-  notify(userId, 'Добро пожаловать в ICMC COSMODROM LMS. На кошелёк зачислен приветственный бонус 30 000 ₡.', 'welcome', '#/catalog');
+  notify(userId, 'Добро пожаловать в ICMC COSMODROM LMS. На бонусный счёт зачислен приветственный бонус 30 000 ₡.', 'welcome', '#/catalog');
   audit(userId, 'auth.register', 'user', userId);
   res.setHeader('Set-Cookie', `lms_session=${signToken(userId)}${cookieAttrs()}; Max-Age=${SESSION_DAYS * 86400}`);
   sendJson(res, 201, { user: publicUser(db.prepare('SELECT * FROM users WHERE id = ?').get(userId)) });
@@ -2444,8 +2444,8 @@ route('POST', /^\/api\/wallet\/topup$/, async (req, res) => {
   if (!Number.isFinite(amount) || amount < 1000 || amount > 1000000) {
     throw new HttpError(400, 'Сумма пополнения — от 1 000 до 1 000 000 ₡');
   }
-  const balance = addCredits(user.id, amount, 'topup', 'Пополнение кошелька · ЮKassa (демо-платёж)');
-  notify(user.id, `Кошелёк пополнен на ${amount.toLocaleString('ru-RU')} ₡.`, 'wallet', '#/wallet');
+  const balance = addCredits(user.id, amount, 'topup', 'Пополнение бонусного счёта · ЮKassa (демо-платёж)');
+  notify(user.id, `Бонусный счёт пополнен на ${amount.toLocaleString('ru-RU')} ₡.`, 'wallet', '#/wallet');
   audit(user.id, 'wallet.topup', 'user', user.id, { amount });
   checkAchievements(user.id);
   sendJson(res, 200, { balance, amount });
@@ -2469,7 +2469,7 @@ route('POST', /^\/api\/payments\/robokassa$/, async (req, res) => {
   }
   const ins = db
     .prepare("INSERT INTO payments (user_id, provider, amount, status, description, created_at) VALUES (?,?,?,?,?,?)")
-    .run(user.id, 'robokassa', amount, 'pending', 'Пополнение кошелька ICMC LMS', now());
+    .run(user.id, 'robokassa', amount, 'pending', 'Пополнение бонусного счёта ICMC LMS', now());
   const paymentId = Number(ins.lastInsertRowid);
   db.prepare('UPDATE payments SET inv_id = ? WHERE id = ?').run(String(paymentId), paymentId);
   const outSum = roboAmount(amount);
@@ -2478,7 +2478,7 @@ route('POST', /^\/api\/payments\/robokassa$/, async (req, res) => {
     MerchantLogin: ROBOKASSA.login,
     OutSum: outSum,
     InvId: String(paymentId),
-    Description: 'Пополнение кошелька ICMC COSMODROM LMS',
+    Description: 'Пополнение бонусного счёта ICMC COSMODROM LMS',
     SignatureValue: signature,
     Culture: 'ru',
     Encoding: 'utf-8',
@@ -2516,7 +2516,7 @@ route('POST', /^\/api\/payments\/robokassa\/result$/, async (req, res) => {
     tx(() => {
       db.prepare("UPDATE payments SET status='paid', paid_at=?, raw=? WHERE id=?").run(now(), form.toString(), payment.id);
       addCredits(payment.user_id, payment.amount, 'topup', `Пополнение через Robokassa (InvId ${payment.inv_id})`);
-      notify(payment.user_id, `Кошелёк пополнен на ${payment.amount.toLocaleString('ru-RU')} ₽ через Robokassa.`, 'wallet', '#/wallet');
+      notify(payment.user_id, `Бонусный счёт пополнен на ${payment.amount.toLocaleString('ru-RU')} ₽ через Robokassa.`, 'wallet', '#/wallet');
       audit(payment.user_id, 'payment.paid', 'payment', payment.id, { provider: 'robokassa', amount: payment.amount });
       checkAchievements(payment.user_id);
     });

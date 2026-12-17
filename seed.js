@@ -1,4 +1,4 @@
-import fs from 'node:fs';
+﻿import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -596,7 +596,7 @@ function issueCertificate(userId, courseId, program, type, title, grade, daysAgo
 
 // Иван: программа MBA + курс по ИИ
 const ivan = userIds['ivan@icmc.ru'];
-seedTx(ivan, 750000, 'topup', 'Пополнение кошелька · ЮKassa (демо)', 120);
+seedTx(ivan, 750000, 'topup', 'Пополнение бонусного счёта · ЮKassa (демо)', 120);
 seedTx(ivan, -PROGRAM.price, 'purchase', `Покупка программы «${PROGRAM.title}»`, 118);
 seedTx(ivan, -30000, 'purchase', 'Покупка курса «ИИ в бизнесе: первые шаги»', 100);
 seedTx(ivan, 6000, 'cashback', 'Кэшбэк за курс «ИИ в бизнесе» (оценка 5)', 92);
@@ -633,7 +633,7 @@ addCohortStudent(cohortMba, ivan);
 
 // Мария
 const maria = userIds['maria@icmc.ru'];
-seedTx(maria, 250000, 'topup', 'Пополнение кошелька · ЮKassa (демо)', 80);
+seedTx(maria, 250000, 'topup', 'Пополнение бонусного счёта · ЮKassa (демо)', 80);
 seedTx(maria, -60000, 'purchase', 'Покупка курса «Маркетинг и клиентский опыт»', 75);
 seedTx(maria, 12000, 'cashback', 'Кэшбэк за курс «Маркетинг» (оценка 5)', 40);
 seedTx(maria, -60000, 'purchase', 'Покупка курса «Управление людьми и командами»', 30);
@@ -655,7 +655,7 @@ addCohortStudent(cohortMba, maria);
 
 // Алексей
 const alexey = userIds['alexey@icmc.ru'];
-seedTx(alexey, 250000, 'topup', 'Пополнение кошелька · ЮKassa (демо)', 70);
+seedTx(alexey, 250000, 'topup', 'Пополнение бонусного счёта · ЮKassa (демо)', 70);
 seedTx(alexey, -60000, 'purchase', 'Покупка курса «Инновации и цифровая трансформация»', 62);
 seedTx(alexey, 9600, 'cashback', 'Кэшбэк за курс «Инновации» (оценка 4)', 48);
 seedTx(alexey, -60000, 'purchase', 'Покупка курса «Корпоративные финансы»', 35);
@@ -690,7 +690,7 @@ addCohortStudent(cohortMba, alexey);
 
 // Дарья
 const darya = userIds['darya@icmc.ru'];
-seedTx(darya, 150000, 'topup', 'Пополнение кошелька · ЮKassa (демо)', 55);
+seedTx(darya, 150000, 'topup', 'Пополнение бонусного счёта · ЮKassa (демо)', 55);
 seedTx(darya, -30000, 'purchase', 'Покупка курса «ИИ в бизнесе: первые шаги»', 50);
 seedTx(darya, 6000, 'cashback', 'Кэшбэк за курс «ИИ в бизнесе» (оценка 5)', 36);
 seedTx(darya, -25000, 'purchase', 'Покупка курса «Управление удалёнными командами»', 20);
@@ -711,7 +711,7 @@ addCohortStudent(cohortMarketing, darya);
 
 // Сергей
 const sergey = userIds['sergey@icmc.ru'];
-seedTx(sergey, 150000, 'topup', 'Пополнение кошелька · ЮKassa (демо)', 65);
+seedTx(sergey, 150000, 'topup', 'Пополнение бонусного счёта · ЮKassa (демо)', 65);
 seedTx(sergey, -60000, 'purchase', 'Покупка курса «Операционная эффективность»', 58);
 seedTx(sergey, 9600, 'cashback', 'Кэшбэк за курс «Операционная эффективность» (оценка 4)', 33);
 seedTx(sergey, -60000, 'purchase', 'Покупка курса «Регионы РФ и ГЧП»', 15);
@@ -725,7 +725,7 @@ db.prepare('UPDATE enrollments SET progress=33 WHERE user_id=? AND course_id=?')
 
 // Павел — выпускник программы (для демонстрации верификации диплома)
 const pavel = userIds['pavel@icmc.ru'];
-seedTx(pavel, 700000, 'topup', 'Пополнение кошелька · ЮKassa (демо)', 300);
+seedTx(pavel, 700000, 'topup', 'Пополнение бонусного счёта · ЮKassa (демо)', 300);
 seedTx(pavel, -PROGRAM.price, 'purchase', `Покупка программы «${PROGRAM.title}»`, 295);
 enroll(pavel, null, { programId, price: PROGRAM.price, status: 'completed', grade: 5, progress: 100, purchasedAt: ago(295), completedAt: ago(15), cashback: 130000 });
 for (const slug of mbaModuleSlugs) {

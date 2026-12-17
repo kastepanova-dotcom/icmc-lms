@@ -170,7 +170,7 @@ async function renderProgram(root, ctx, slug) {
         ${enrolled
           ? `<a class="btn btn-primary btn-block" href="#/learning">Продолжить обучение</a>`
           : `<button class="btn btn-primary btn-block" data-buy-program="${program.id}">Открыть программу</button>`}
-        <div class="tiny muted center" style="margin-top:12px">Оплата из кошелька платформы · демо-режим</div>
+        <div class="tiny muted center" style="margin-top:12px">Оплата бонусами платформы · демо-режим</div>
       </aside>
     </div>`;
 

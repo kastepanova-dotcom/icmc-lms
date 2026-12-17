@@ -40,7 +40,7 @@ const STUDENT_NAV = [
     { href: '#/leaderboard', icon: 'medal', label: 'Рейтинг' },
     { href: '#/documents', icon: 'certificate', label: 'Документы' }
   ] },
-  { group: 'Финансы', items: [{ href: '#/wallet', icon: 'wallet', label: 'Кошелёк' }] },
+  { group: 'Финансы', items: [{ href: '#/wallet', icon: 'sparkles', label: 'Бонусы' }] },
   { group: 'Нетворкинг', items: [{ href: '#/networking', icon: 'users', label: 'Бизнес-карточки' }] },
   { group: 'Связь', items: [{ href: '#/chats', icon: 'chat', label: 'Чаты', badge: 'chats' }] },
   { group: 'Аккаунт', items: [{ href: '#/profile', icon: 'user', label: 'Профиль' }] }
@@ -95,7 +95,7 @@ const TITLES = {
   '/achievements': 'Достижения',
   '/leaderboard': 'Рейтинг студентов',
   '/documents': 'Мои документы',
-  '/wallet': 'Кошелёк',
+  '/wallet': 'Бонусы',
   '/chats': 'Чаты',
   '/networking': 'Бизнес-карточки',
   '/profile': 'Профиль',
@@ -135,7 +135,7 @@ function renderShell() {
         <div class="topbar-title"><span id="page-title">Обзор</span><span class="crumb" id="page-crumb"></span></div>
         <div class="topbar-actions">
           ${user.role === 'student' ? `<span class="chip-streak" title="Серия дней обучения">${icon('flame', 15)} <span id="streak-value">${user.streak}</span></span>
-          <a class="chip-credits" href="#/wallet" title="Баланс кошелька">
+          <a class="chip-credits" href="#/wallet" title="Баланс бонусов">
             <span class="coin">₡</span><span id="credits-value">${new Intl.NumberFormat('ru-RU').format(user.credits)}</span>
           </a>` : `<span class="chip">${roleName(user.role)}</span>`}
           <button class="icon-btn ${state.counts.unread ? 'dot' : ''}" id="notif-btn" aria-label="Уведомления">${icon('bell', 19)}</button>
@@ -314,7 +314,7 @@ const ROUTES = [
   { re: /^\/lesson\/(\d+)$/, page: learnPage, title: 'Урок', action: 'lesson', roles: ['student', 'teacher', 'expert', 'admin', 'superadmin'] },
   { re: /^\/learning$/, page: learningPage, title: 'Мои курсы', roles: ['student'] },
   { re: /^\/calendar$/, page: calendarPage, title: 'Календарь', roles: ['student', 'teacher', 'expert', 'admin', 'superadmin'] },
-  { re: /^\/wallet$/, page: walletPage, title: 'Кошелёк', roles: ['student'] },
+  { re: /^\/wallet$/, page: walletPage, title: 'Бонусы', roles: ['student'] },
   { re: /^\/achievements$/, page: achievementsPage, title: 'Достижения', roles: ['student'] },
   { re: /^\/leaderboard$/, page: leaderboardPage, title: 'Рейтинг студентов', roles: ['student'] },
   { re: /^\/documents$/, page: documentsPage, title: 'Мои документы', roles: ['student'] },
