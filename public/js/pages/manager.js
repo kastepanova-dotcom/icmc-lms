@@ -33,16 +33,18 @@ function fileLink(url, label = 'Открыть файл') {
 
 export async function render(root, ctx) {
   const data = await get('/api/manager');
+  const base = ctx?.crmBase || '/manager';
   const requestedTab = ctx?.query?.get('tab');
   const tab = TABS.some(([key]) => key === requestedTab) ? requestedTab : 'clients';
-  ctx?.setTitle('CRM менеджера', '');
+  const adminView = !!data.isAdmin || !!ctx?.crmAdmin;
+  ctx?.setTitle(adminView ? 'CRM' : 'CRM менеджера', '');
 
   root.innerHTML = `
     <div class="page-head">
       <div>
-        <div class="eyebrow">${icon('briefcase', 13)} Кабинет менеджера</div>
-        <div class="h1">CRM и документы</div>
-        <div class="sub">Клиенты, договоры и спецификации, счета, подпись руководителя и печать, связь с клиентами в чате.</div>
+        <div class="eyebrow">${icon('briefcase', 13)} ${adminView ? 'CRM администратора' : 'Кабинет менеджера'}</div>
+        <div class="h1">${adminView ? 'CRM' : 'CRM и документы'}</div>
+        <div class="sub">${adminView ? 'Все клиенты, договоры, спецификации и счета менеджеров школы. Можно проверять документы и общаться с клиентами в чате.' : 'Клиенты, договоры и спецификации, счета, подпись руководителя и печать, связь с клиентами в чате.'}</div>
       </div>
       <div class="row wrap">${tab === 'clients' ? `<span class="chip">${icon('users', 13)} CRM</span>` : tab === 'documents' ? `<span class="chip">${icon('document', 13)} Документы</span>` : tab === 'invoices' ? `<span class="chip">${icon('receipt', 13)} Счета</span>` : `<span class="chip">${icon('edit', 13)} Подпись и печать</span>`}</div>
     </div>
@@ -56,7 +58,7 @@ export async function render(root, ctx) {
     </div>
 
     <div class="filters" style="margin-bottom:18px">
-      ${TABS.map(([key, label, ico]) => `<a class="filter-btn ${tab === key ? 'active' : ''}" href="#/manager?tab=${key}">${icon(ico, 14)} ${label}</a>`).join('')}
+      ${TABS.map(([key, label, ico]) => `<a class="filter-btn ${tab === key ? 'active' : ''}" href="#${base}?tab=${key}">${icon(ico, 14)} ${label}</a>`).join('')}
     </div>
 
     ${tab === 'clients' ? clientsTab(data) : tab === 'documents' ? documentsTab(data) : tab === 'invoices' ? invoicesTab(data) : signatureTab(data)}`;
@@ -71,10 +73,11 @@ function clientsTab(data) {
   return `<div class="card card-pad">
     <div class="card-head"><div><div class="card-title">${icon('users', 18)} Клиенты</div><div class="card-sub">${data.clients.length} записей · простая CRM</div></div><button class="btn btn-sm btn-primary" data-add-client>${icon('plus', 13)} Новый клиент</button></div>
     ${data.clients.length ? `<div class="table-wrap"><table class="table">
-      <thead><tr><th>Клиент</th><th>Контакты</th><th>Статус</th><th>Источник</th><th></th></tr></thead>
+      <thead><tr><th>Клиент</th><th>Контакты</th>${data.isAdmin ? '<th>Менеджер</th>' : ''}<th>Статус</th><th>Источник</th><th></th></tr></thead>
       <tbody>${data.clients.map((client) => `<tr>
         <td><div class="row" style="gap:10px">${avatarHtml(client.name, 265, 'sm')}<div><div style="font-weight:700">${esc(client.name)}</div><div class="tiny muted">${esc(client.company || '—')}</div></div></div></td>
         <td><div class="small">${esc(client.email || '—')}</div><div class="tiny muted">${esc(client.phone || '')}</div></td>
+        ${data.isAdmin ? `<td><span class="small">${esc(client.managerName || '—')}</span></td>` : ''}
         <td>${chip(CLIENT_STATUS, client.status)}</td>
         <td><span class="small muted">${esc(client.source || '—')}</span></td>
         <td><div class="row wrap">${client.userId ? `<button class="btn btn-sm btn-primary" data-chat-client="${client.userId}">${icon('chat', 13)} Написать</button>` : '<span class="tiny muted">нет аккаунта</span>'}<button class="btn btn-sm btn-ghost" data-edit-client="${client.id}">${icon('edit', 13)} Изменить</button></div></td>
@@ -90,7 +93,7 @@ function documentsTab(data) {
     ${docs.length ? `<div class="table-wrap"><table class="table">
       <thead><tr><th>Клиент</th><th>Документ</th><th>Файл</th><th>Статус</th><th></th></tr></thead>
       <tbody>${docs.map((doc) => `<tr>
-        <td><div style="font-weight:700">${esc(doc.clientName)}</div><div class="tiny muted">${esc(doc.clientCompany)}</div></td>
+        <td><div style="font-weight:700">${esc(doc.clientName)}</div><div class="tiny muted">${esc(doc.clientCompany)}${data.isAdmin && doc.managerName ? ` · ${esc(doc.managerName)}` : ''}</div></td>
         <td><div style="font-weight:600">${esc(doc.typeLabel)}</div><div class="small">${esc(doc.title)}</div><div class="tiny muted">№ ${esc(doc.number)}${doc.parentId ? (() => { const parent = data.documents.find((item) => item.id === doc.parentId); return parent ? ` · к договору ${esc(parent.number)}` : ''; })() : ''}</div></td>
         <td>${fileLink(doc.fileUrl)}</td>
         <td>${chip(DOC_STATUS, doc.status)}${doc.signedAt ? `<div class="tiny muted">${fmtDate(doc.signedAt)}</div>` : ''}</td>
@@ -107,7 +110,7 @@ function invoicesTab(data) {
     ${invoices.length ? `<div class="table-wrap"><table class="table">
       <thead><tr><th>Клиент</th><th>Счёт</th><th>Сумма</th><th>Статус</th><th></th></tr></thead>
       <tbody>${invoices.map((doc) => `<tr>
-        <td><div style="font-weight:700">${esc(doc.clientName)}</div><div class="tiny muted">${esc(doc.clientCompany)}</div></td>
+        <td><div style="font-weight:700">${esc(doc.clientName)}</div><div class="tiny muted">${esc(doc.clientCompany)}${data.isAdmin && doc.managerName ? ` · ${esc(doc.managerName)}` : ''}</div></td>
         <td><div style="font-weight:600">${esc(doc.title)}</div><div class="tiny muted">№ ${esc(doc.number)}${doc.dueDate ? ` · оплатить до ${fmtDate(doc.dueDate)}` : ''}</div></td>
         <td><b>${fmtMoney(doc.amount)}</b></td>
         <td>${chip(DOC_STATUS, doc.status)}${doc.signedAt ? `<div class="tiny muted">${fmtDate(doc.signedAt)}</div>` : ''}</td>
@@ -200,6 +203,9 @@ function clientModal(data, client, root, ctx) {
   const students = data.students || [];
   const { el, close } = openModal(`<div class="modal-head"><div><div class="modal-title">${editing ? 'Клиент' : 'Новый клиент'}</div><div class="modal-sub">Карточка клиента в простой CRM</div></div><button class="icon-btn" data-close>${icon('close', 18)}</button></div>
     <div class="form-grid">
+      ${data.isAdmin ? (editing
+        ? `<div class="field span-2"><label>Менеджер</label><input class="input" value="${esc(client.managerName || '—')}" disabled /></div>`
+        : `<div class="field span-2"><label>Менеджер</label><select class="select" id="client-manager"><option value="">Без менеджера (администратор)</option>${(data.managers || []).map((m) => `<option value="${m.id}">${esc(m.name)} · ${esc(m.email)}</option>`).join('')}</select></div>`) : ''}
       <div class="field span-2"><label>Связанный студент</label><select class="select" id="client-user"><option value="">Без привязки к аккаунту</option>${students.map((s) => `<option value="${s.id}" data-name="${esc(s.name)}" data-company="${esc(s.company || '')}" data-email="${esc(s.email || '')}" data-phone="${esc(s.phone || '')}" ${client?.userId === s.id ? 'selected' : ''}>${esc(s.name)} · ${esc(s.email)}</option>`).join('')}</select></div>
       <div class="field"><label>Имя клиента *</label><input class="input" id="client-name" value="${esc(client?.name || '')}" /></div>
       <div class="field"><label>Компания</label><input class="input" id="client-company" value="${esc(client?.company || '')}" /></div>
@@ -222,6 +228,7 @@ function clientModal(data, client, root, ctx) {
   el.querySelector('#client-save').addEventListener('click', async () => {
     const payload = {
       userId: userSelect.value || null,
+      managerId: el.querySelector('#client-manager')?.value || undefined,
       name: el.querySelector('#client-name').value.trim(),
       company: el.querySelector('#client-company').value.trim(),
       email: el.querySelector('#client-email').value.trim(),

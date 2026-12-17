@@ -10,7 +10,7 @@ if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
 
 const DB_FILE = process.env.DB_FILE || path.join(DATA_DIR, 'lms.db');
 export const db = new DatabaseSync(DB_FILE);
-db.exec('PRAGMA journal_mode = WAL;');
+db.exec('PRAGMA journal_mode = DELETE;');
 db.exec('PRAGMA foreign_keys = ON;');
 
 db.exec(`

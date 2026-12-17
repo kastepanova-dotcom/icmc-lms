@@ -23,6 +23,7 @@ import * as onboardingPage from './pages/onboarding.js';
 import * as adminOnboardingPage from './pages/onboarding-admin.js';
 import * as adminDocumentsPage from './pages/admin-documents.js';
 import * as managerPage from './pages/manager.js';
+import * as adminCrmPage from './pages/admin-crm.js';
 import * as certificatePage from './pages/certificate.js';
 import * as verifyPage from './pages/verify.js';
 
@@ -88,6 +89,7 @@ const ADMIN_NAV = [
     { href: '#/admin/programs', icon: 'layers', label: 'Программы' },
     { href: '#/admin/onboarding', icon: 'clipboard', label: 'Анкеты' },
     { href: '#/admin/documents', icon: 'document', label: 'Документы' },
+    { href: '#/admin/crm', icon: 'users', label: 'CRM' },
     { href: '#/admin/users', icon: 'users', label: 'Пользователи' },
     { href: '#/admin/finance', icon: 'chart', label: 'Финансы' },
     { href: '#/admin/cohorts', icon: 'layers', label: 'Когорты' },
@@ -119,6 +121,7 @@ const TITLES = {
   '/onboarding': 'Анкета поступления',
   '/admin/onboarding': 'Анкеты слушателей',
   '/admin/documents': 'Документы',
+  '/admin/crm': 'CRM',
   '/manager': 'CRM менеджера'
 };
 
@@ -325,6 +328,7 @@ const ROUTES = [
   { re: /^\/onboarding$/, page: onboardingPage, title: 'Анкета поступления', roles: ['student'] },
   { re: /^\/admin\/onboarding$/, page: adminOnboardingPage, title: 'Анкеты слушателей', roles: ['admin', 'superadmin'] },
   { re: /^\/admin\/documents$/, page: adminDocumentsPage, title: 'Документы', roles: ['admin', 'superadmin'] },
+  { re: /^\/admin\/crm$/, page: adminCrmPage, title: 'CRM', roles: ['admin', 'superadmin'] },
   { re: /^\/course\/([a-z0-9-]+)$/, page: coursePage, title: 'Курс', roles: ['student', 'teacher', 'expert', 'admin', 'superadmin'] },
   { re: /^\/program\/([a-z0-9-]+)$/, page: catalogPage, title: 'Программа', roles: ['student', 'teacher', 'expert', 'admin', 'superadmin'], param: 'program' },
   { re: /^\/learn\/([a-z0-9-]+)$/, page: learnPage, title: 'Обучение', roles: ['student', 'teacher', 'expert', 'admin', 'superadmin'] },

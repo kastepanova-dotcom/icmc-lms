@@ -334,6 +334,12 @@ function canAccessFile(user, file) {
       .prepare("SELECT 1 FROM certificates WHERE file_id = ? AND user_id = ? AND COALESCE(status, 'issued') IN ('issued', 'signed')")
       .get(file.id, user.id);
   }
+  if (file.scope === 'manager_document') {
+    return isAdmin(user) || (user.role === 'manager' && !!db
+      .prepare('SELECT 1 FROM crm_documents d JOIN crm_clients c ON c.id = d.client_id WHERE d.file_id = ? AND c.manager_id = ?')
+      .get(file.id, user.id));
+  }
+  if (['manager_signature', 'manager_stamp'].includes(file.scope)) return isAdmin(user) || user.role === 'manager';
   if (file.scope === 'document') return false;
   const course = file.course_id ? q.courseById.get(file.course_id) : null;
   if (user.role === 'teacher') return course ? course.author_id === user.id : false;
@@ -516,8 +522,16 @@ const CRM_DOCUMENT_STATUSES = {
   paid: 'Оплачен'
 };
 
-function managerClientFor(clientId, managerId) {
-  return db.prepare('SELECT * FROM crm_clients WHERE id = ? AND manager_id = ?').get(clientId, managerId);
+function crmClientFor(user, clientId) {
+  const client = db.prepare('SELECT * FROM crm_clients WHERE id = ?').get(clientId);
+  if (!client) return null;
+  return isAdmin(user) || client.manager_id === user.id ? client : null;
+}
+
+function crmDocumentFor(user, docId) {
+  const doc = db.prepare('SELECT * FROM crm_documents WHERE id = ?').get(docId);
+  if (!doc) return null;
+  return isAdmin(user) || doc.manager_id === user.id ? doc : null;
 }
 
 function managerProfileFor(userId) {
@@ -2736,63 +2750,96 @@ route('GET', /^\/api\/calendar$/, async (req, res) => {
 
 // ─────────────────────────────── CRM менеджера ───────────────────────────────
 route('GET', /^\/api\/manager$/, async (req, res) => {
-  const user = requireRole(req, ['manager']);
-  const clients = db
-    .prepare(
-      `SELECT c.*, u.name linked_user_name FROM crm_clients c
-       LEFT JOIN users u ON u.id = c.user_id WHERE c.manager_id = ? ORDER BY c.updated_at DESC, c.id DESC`
-    )
-    .all(user.id)
-    .map((client) => ({
-      id: client.id,
-      userId: client.user_id,
-      linkedUserName: client.linked_user_name || null,
-      name: client.name,
-      company: client.company || '',
-      email: client.email || '',
-      phone: client.phone || '',
-      status: client.status,
-      statusLabel: CRM_CLIENT_STATUSES[client.status] || client.status,
-      source: client.source || '',
-      notes: client.notes || '',
-      createdAt: client.created_at,
-      updatedAt: client.updated_at
-    }));
-  const documents = db
-    .prepare(
-      `SELECT d.*, c.name client_name, c.company client_company, f.original_name file_name
-       FROM crm_documents d JOIN crm_clients c ON c.id = d.client_id
-       LEFT JOIN files f ON f.id = d.file_id WHERE d.manager_id = ? ORDER BY d.created_at DESC, d.id DESC`
-    )
-    .all(user.id)
-    .map((doc) => ({
-      id: doc.id,
-      clientId: doc.client_id,
-      clientName: doc.client_name,
-      clientCompany: doc.client_company || '',
-      parentId: doc.parent_id,
-      type: doc.type,
-      typeLabel: CRM_DOCUMENT_TYPES[doc.type] || doc.type,
-      title: doc.title,
-      number: doc.number || '',
-      amount: doc.amount,
-      dueDate: doc.due_date,
-      status: doc.status,
-      statusLabel: CRM_DOCUMENT_STATUSES[doc.status] || doc.status,
-      fileUrl: doc.file_id ? `/api/files/${doc.file_id}` : null,
-      fileName: doc.file_name || '',
-      signedAt: doc.signed_at,
-      signatureFileUrl: doc.signature_file_id ? `/api/files/${doc.signature_file_id}` : null,
-      stampFileUrl: doc.stamp_file_id ? `/api/files/${doc.stamp_file_id}` : null,
-      createdAt: doc.created_at
-    }));
+  const user = requireRole(req, ['manager', 'admin', 'superadmin']);
+  const adminView = isAdmin(user);
+  const clients = (adminView
+    ? db
+        .prepare(
+          `SELECT c.*, u.name linked_user_name, m.name manager_name FROM crm_clients c
+           LEFT JOIN users u ON u.id = c.user_id
+           LEFT JOIN users m ON m.id = c.manager_id
+           ORDER BY c.updated_at DESC, c.id DESC`
+        )
+        .all()
+    : db
+        .prepare(
+          `SELECT c.*, u.name linked_user_name, m.name manager_name FROM crm_clients c
+           LEFT JOIN users u ON u.id = c.user_id
+           LEFT JOIN users m ON m.id = c.manager_id
+           WHERE c.manager_id = ? ORDER BY c.updated_at DESC, c.id DESC`
+        )
+        .all(user.id)
+  ).map((client) => ({
+    id: client.id,
+    managerId: client.manager_id,
+    managerName: client.manager_name || '',
+    userId: client.user_id,
+    linkedUserName: client.linked_user_name || null,
+    name: client.name,
+    company: client.company || '',
+    email: client.email || '',
+    phone: client.phone || '',
+    status: client.status,
+    statusLabel: CRM_CLIENT_STATUSES[client.status] || client.status,
+    source: client.source || '',
+    notes: client.notes || '',
+    createdAt: client.created_at,
+    updatedAt: client.updated_at
+  }));
+  const documents = (adminView
+    ? db
+        .prepare(
+          `SELECT d.*, c.name client_name, c.company client_company, f.original_name file_name, m.name manager_name
+           FROM crm_documents d JOIN crm_clients c ON c.id = d.client_id
+           LEFT JOIN files f ON f.id = d.file_id
+           LEFT JOIN users m ON m.id = d.manager_id
+           ORDER BY d.created_at DESC, d.id DESC`
+        )
+        .all()
+    : db
+        .prepare(
+          `SELECT d.*, c.name client_name, c.company client_company, f.original_name file_name, m.name manager_name
+           FROM crm_documents d JOIN crm_clients c ON c.id = d.client_id
+           LEFT JOIN files f ON f.id = d.file_id
+           LEFT JOIN users m ON m.id = d.manager_id
+           WHERE d.manager_id = ? ORDER BY d.created_at DESC, d.id DESC`
+        )
+        .all(user.id)
+  ).map((doc) => ({
+    id: doc.id,
+    managerId: doc.manager_id,
+    managerName: doc.manager_name || '',
+    clientId: doc.client_id,
+    clientName: doc.client_name,
+    clientCompany: doc.client_company || '',
+    parentId: doc.parent_id,
+    type: doc.type,
+    typeLabel: CRM_DOCUMENT_TYPES[doc.type] || doc.type,
+    title: doc.title,
+    number: doc.number || '',
+    amount: doc.amount,
+    dueDate: doc.due_date,
+    status: doc.status,
+    statusLabel: CRM_DOCUMENT_STATUSES[doc.status] || doc.status,
+    fileUrl: doc.file_id ? `/api/files/${doc.file_id}` : null,
+    fileName: doc.file_name || '',
+    signedAt: doc.signed_at,
+    signatureFileUrl: doc.signature_file_id ? `/api/files/${doc.signature_file_id}` : null,
+    stampFileUrl: doc.stamp_file_id ? `/api/files/${doc.stamp_file_id}` : null,
+    createdAt: doc.created_at
+  }));
   const students = db
     .prepare("SELECT id, name, email, phone, company FROM users WHERE role = 'student' AND status = 'active' ORDER BY name")
     .all();
+  const managers = adminView
+    ? db.prepare("SELECT id, name, email FROM users WHERE role = 'manager' AND status = 'active' ORDER BY name").all()
+    : [];
   sendJson(res, 200, {
     clients,
     documents,
     students,
+    managers,
+    isAdmin: adminView,
     profile: managerProfileFor(user.id),
     stats: {
       clients: clients.length,
@@ -2806,12 +2853,18 @@ route('GET', /^\/api\/manager$/, async (req, res) => {
 });
 
 route('POST', /^\/api\/manager\/clients$/, async (req, res) => {
-  const user = requireRole(req, ['manager']);
+  const user = requireRole(req, ['manager', 'admin', 'superadmin']);
   const body = await readJson(req);
   const linked = body.userId ? db.prepare("SELECT * FROM users WHERE id = ? AND role = 'student'").get(Number(body.userId)) : null;
   const name = onboardingText(body.name || linked?.name, 200);
   if (!name) throw new HttpError(400, 'Укажите имя клиента');
   const status = Object.prototype.hasOwnProperty.call(CRM_CLIENT_STATUSES, body.status) ? body.status : 'lead';
+  let managerId = user.id;
+  if (isAdmin(user) && body.managerId) {
+    const selectedManager = db.prepare("SELECT id FROM users WHERE id = ? AND role = 'manager'").get(Number(body.managerId));
+    if (!selectedManager) throw new HttpError(404, 'Менеджер не найден');
+    managerId = selectedManager.id;
+  }
   const at = now();
   const ins = db
     .prepare(
@@ -2819,7 +2872,7 @@ route('POST', /^\/api\/manager\/clients$/, async (req, res) => {
        VALUES (?,?,?,?,?,?,?,?,?,?,?)`
     )
     .run(
-      user.id,
+      managerId,
       linked?.id || null,
       name,
       onboardingText(body.company ?? linked?.company, 200),
@@ -2836,8 +2889,8 @@ route('POST', /^\/api\/manager\/clients$/, async (req, res) => {
 });
 
 route('PATCH', /^\/api\/manager\/clients\/(\d+)$/, async (req, res, match) => {
-  const user = requireRole(req, ['manager']);
-  const client = managerClientFor(Number(match[1]), user.id);
+  const user = requireRole(req, ['manager', 'admin', 'superadmin']);
+  const client = crmClientFor(user, Number(match[1]));
   if (!client) throw new HttpError(404, 'Клиент не найден');
   const body = await readJson(req);
   const name = onboardingText(body.name ?? client.name, 200);
@@ -2869,8 +2922,8 @@ route('PATCH', /^\/api\/manager\/clients\/(\d+)$/, async (req, res, match) => {
 });
 
 route('DELETE', /^\/api\/manager\/clients\/(\d+)$/, async (req, res, match) => {
-  const user = requireRole(req, ['manager']);
-  const client = managerClientFor(Number(match[1]), user.id);
+  const user = requireRole(req, ['manager', 'admin', 'superadmin']);
+  const client = crmClientFor(user, Number(match[1]));
   if (!client) throw new HttpError(404, 'Клиент не найден');
   if (db.prepare('SELECT 1 FROM crm_documents WHERE client_id = ?').get(client.id)) {
     throw new HttpError(409, 'У клиента есть документы — переведите его в архив');
@@ -2881,16 +2934,16 @@ route('DELETE', /^\/api\/manager\/clients\/(\d+)$/, async (req, res, match) => {
 });
 
 route('POST', /^\/api\/manager\/documents$/, async (req, res) => {
-  const user = requireRole(req, ['manager']);
+  const user = requireRole(req, ['manager', 'admin', 'superadmin']);
   const params = new URL(req.url, 'http://localhost').searchParams;
-  const client = managerClientFor(Number(params.get('clientId')), user.id);
+  const client = crmClientFor(user, Number(params.get('clientId')));
   if (!client) throw new HttpError(404, 'Клиент не найден');
   const type = String(params.get('type') || '').trim();
   if (!['contract', 'specification'].includes(type)) throw new HttpError(400, 'Выберите тип документа');
   let parent = null;
   if (type === 'specification') {
-    parent = db.prepare("SELECT * FROM crm_documents WHERE id = ? AND manager_id = ? AND type = 'contract'").get(Number(params.get('parentId')), user.id);
-    if (!parent || parent.client_id !== client.id) throw new HttpError(400, 'Выберите договор этого клиента');
+    parent = crmDocumentFor(user, Number(params.get('parentId')));
+    if (!parent || parent.type !== 'contract' || parent.client_id !== client.id) throw new HttpError(400, 'Выберите договор этого клиента');
   }
   const file = await saveUpload(req, user, { scope: 'manager_document', courseId: null, lessonId: null });
   try {
@@ -2909,7 +2962,7 @@ route('POST', /^\/api\/manager\/documents$/, async (req, res) => {
         `INSERT INTO crm_documents (manager_id, client_id, parent_id, type, title, number, status, file_id, created_at, updated_at)
          VALUES (?,?,?,?,?,?,?,?,?,?)`
       )
-      .run(user.id, client.id, parent?.id || null, type, title, number, 'uploaded', file.id, at, at);
+      .run(client.manager_id, client.id, parent?.id || null, type, title, number, 'uploaded', file.id, at, at);
     audit(user.id, 'crm.document.upload', 'crm_document', Number(ins.lastInsertRowid), { type, clientId: client.id });
     sendJson(res, 201, { id: Number(ins.lastInsertRowid), number, status: 'uploaded' });
   } catch (err) {
@@ -2919,9 +2972,9 @@ route('POST', /^\/api\/manager\/documents$/, async (req, res) => {
 });
 
 route('POST', /^\/api\/manager\/invoices$/, async (req, res) => {
-  const user = requireRole(req, ['manager']);
+  const user = requireRole(req, ['manager', 'admin', 'superadmin']);
   const body = await readJson(req);
-  const client = managerClientFor(Number(body.clientId), user.id);
+  const client = crmClientFor(user, Number(body.clientId));
   if (!client) throw new HttpError(404, 'Клиент не найден');
   const amount = Math.round(Number(body.amount));
   if (!Number.isFinite(amount) || amount <= 0) throw new HttpError(400, 'Укажите сумму счёта');
@@ -2934,14 +2987,14 @@ route('POST', /^\/api\/manager\/invoices$/, async (req, res) => {
       `INSERT INTO crm_documents (manager_id, client_id, type, title, number, amount, due_date, status, created_at, updated_at)
        VALUES (?,?,?,?,?,?,?,?,?,?)`
     )
-    .run(user.id, client.id, 'invoice', title, number, amount, dueDate, 'issued', at, at);
+    .run(client.manager_id, client.id, 'invoice', title, number, amount, dueDate, 'issued', at, at);
   audit(user.id, 'crm.invoice.create', 'crm_document', Number(ins.lastInsertRowid), { clientId: client.id, amount });
   sendJson(res, 201, { id: Number(ins.lastInsertRowid), number, status: 'issued' });
 });
 
 route('POST', /^\/api\/manager\/documents\/(\d+)\/sign$/, async (req, res, match) => {
-  const user = requireRole(req, ['manager']);
-  const doc = db.prepare('SELECT * FROM crm_documents WHERE id = ? AND manager_id = ?').get(Number(match[1]), user.id);
+  const user = requireRole(req, ['manager', 'admin', 'superadmin']);
+  const doc = crmDocumentFor(user, Number(match[1]));
   if (!doc) throw new HttpError(404, 'Документ не найден');
   if (['signed', 'paid'].includes(doc.status)) throw new HttpError(409, 'Документ уже подписан');
   const profile = managerProfileFor(user.id);
@@ -2957,18 +3010,16 @@ route('POST', /^\/api\/manager\/documents\/(\d+)\/sign$/, async (req, res, match
 });
 
 route('POST', /^\/api\/manager\/invoices\/(\d+)\/pay$/, async (req, res, match) => {
-  const user = requireRole(req, ['manager']);
-  const doc = db
-    .prepare("SELECT * FROM crm_documents WHERE id = ? AND manager_id = ? AND type = 'invoice'")
-    .get(Number(match[1]), user.id);
-  if (!doc) throw new HttpError(404, 'Счёт не найден');
+  const user = requireRole(req, ['manager', 'admin', 'superadmin']);
+  const doc = crmDocumentFor(user, Number(match[1]));
+  if (!doc || doc.type !== 'invoice') throw new HttpError(404, 'Счёт не найден');
   db.prepare("UPDATE crm_documents SET status = 'paid', updated_at = ? WHERE id = ?").run(now(), doc.id);
   audit(user.id, 'crm.invoice.pay', 'crm_document', doc.id);
   sendJson(res, 200, { ok: true, status: 'paid' });
 });
 
 route('POST', /^\/api\/manager\/settings\/(signature|stamp)$/, async (req, res, match) => {
-  const user = requireRole(req, ['manager']);
+  const user = requireRole(req, ['manager', 'admin', 'superadmin']);
   const kind = match[1];
   const file = await saveUpload(req, user, { scope: `manager_${kind}`, courseId: null, lessonId: null });
   try {
@@ -3113,7 +3164,9 @@ route('POST', /^\/api\/chats\/personal$/, async (req, res) => {
   const otherId = Number(body.userId);
   const targetRoles = user.role === 'manager'
     ? ['student']
-    : ['teacher', 'expert', 'admin', 'superadmin', 'manager'];
+    : isAdmin(user)
+      ? ['student', 'teacher', 'expert', 'manager', 'admin', 'superadmin']
+      : ['teacher', 'expert', 'admin', 'superadmin', 'manager'];
   const other = db
     .prepare(`SELECT * FROM users WHERE id = ? AND status = 'active' AND role IN (${targetRoles.map(() => '?').join(',')})`)
     .get(otherId, ...targetRoles);
