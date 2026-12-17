@@ -5,7 +5,7 @@ export async function render(root, ctx) {
   const data = await get('/api/documents');
   ctx?.setTitle('Мои документы', '');
   const diplomas = data.certificates.filter((c) => c.type === 'diploma');
-  const certs = data.certificates.filter((c) => c.type === 'certificate');
+  const certs = data.certificates.filter((c) => ['certificate', 'qualification'].includes(c.type));
   const pending = data.documents.filter((d) => d.status === 'pending');
 
   root.innerHTML = `
@@ -35,7 +35,7 @@ export async function render(root, ctx) {
           ${diplomas.map((d) => `<div class="doc-card" style="border:0;background:transparent;padding:0">
             <div class="doc-icon" style="color:var(--gold);border-color:rgba(245,196,81,.4);background:linear-gradient(160deg,rgba(245,196,81,.2),rgba(245,196,81,.04))">${icon('cap', 24)}</div>
             <div class="grow"><div class="t">${esc(d.title)}</div><div class="m">№ ${esc(d.number)} · выдан ${fmtDate(d.issuedAt, { year: true })} · оценка ${d.grade || '—'}/5</div>
-              <div class="doc-actions"><a class="btn btn-sm btn-gold" href="#/certificate/${d.id}">${icon('eye', 13)} Открыть диплом</a><a class="btn btn-sm btn-ghost" href="/verify/${esc(d.number)}" target="_blank" rel="noopener">${icon('shield', 13)} Верификация</a></div></div>
+              <div class="doc-actions"><a class="btn btn-sm btn-gold" href="#/certificate/${d.id}">${icon('eye', 13)} Открыть диплом</a>${d.fileUrl ? `<a class="btn btn-sm btn-primary" href="${esc(d.fileUrl)}" target="_blank" rel="noopener">${icon('download', 13)} PDF</a>` : ''}<a class="btn btn-sm btn-ghost" href="/verify/${esc(d.number)}" target="_blank" rel="noopener">${icon('shield', 13)} Верификация</a></div></div>
           </div>`).join('')}
         </div>` : ''}
 
@@ -43,8 +43,8 @@ export async function render(root, ctx) {
           <div class="card-head"><div><div class="card-title">${icon('certificate', 18)} Сертификаты</div><div class="card-sub">${certs.length} документов</div></div></div>
           ${certs.length ? `<div class="stack" style="gap:10px">${certs.map((c) => `<div class="doc-card">
             <div class="doc-icon">${icon('certificate', 21)}</div>
-            <div class="grow" style="min-width:0"><div class="t">${esc(c.title)}</div><div class="m">№ ${esc(c.number)} · ${fmtDate(c.issuedAt)} · оценка ${c.grade || '—'}/5</div>
-              <div class="doc-actions"><a class="btn btn-sm btn-primary" href="#/certificate/${c.id}">${icon('eye', 13)} Открыть</a><a class="btn btn-sm btn-ghost" href="/verify/${esc(c.number)}" target="_blank" rel="noopener">${icon('shield', 13)} Проверить</a></div></div>
+            <div class="grow" style="min-width:0"><div class="t">${esc(c.title)}</div><div class="m">${c.type === 'qualification' ? 'удостоверение' : 'сертификат'} · № ${esc(c.number)} · ${fmtDate(c.issuedAt)} · оценка ${c.grade || '—'}/5</div>
+              <div class="doc-actions"><a class="btn btn-sm btn-primary" href="#/certificate/${c.id}">${icon('eye', 13)} Открыть</a>${c.fileUrl ? `<a class="btn btn-sm btn-gold" href="${esc(c.fileUrl)}" target="_blank" rel="noopener">${icon('download', 13)} PDF</a>` : ''}<a class="btn btn-sm btn-ghost" href="/verify/${esc(c.number)}" target="_blank" rel="noopener">${icon('shield', 13)} Проверить</a></div></div>
           </div>`).join('')}</div>` : emptyState('certificate', 'Сертификатов пока нет', 'Завершите первый курс, чтобы получить документ.')}
         </div>
       </div>

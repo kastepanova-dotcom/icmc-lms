@@ -321,6 +321,17 @@ ensureColumn('users', 'recovery_codes', 'TEXT');
 ensureColumn('documents', 'edo_status', 'TEXT');
 ensureColumn('documents', 'edo_id', 'TEXT');
 ensureColumn('documents', 'signed_file_id', 'INTEGER');
+ensureColumn('documents', 'admin_checked_at', 'TEXT');
+ensureColumn('documents', 'admin_checked_by', 'INTEGER');
+ensureColumn('documents', 'admin_signed_at', 'TEXT');
+ensureColumn('documents', 'admin_signed_by', 'INTEGER');
+ensureColumn('certificates', 'file_id', 'INTEGER');
+ensureColumn('certificates', 'status', "TEXT NOT NULL DEFAULT 'issued'");
+ensureColumn('certificates', 'verified_at', 'TEXT');
+ensureColumn('certificates', 'verified_by', 'INTEGER');
+ensureColumn('certificates', 'signed_at', 'TEXT');
+ensureColumn('certificates', 'signed_by', 'INTEGER');
+ensureColumn('certificates', 'comment', 'TEXT');
 
 db.exec(`
 CREATE TABLE IF NOT EXISTS files (

@@ -1,4 +1,4 @@
-﻿import http from 'node:http';
+import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -329,6 +329,11 @@ function canAccessFile(user, file) {
   if (!user || !file) return false;
   if (isAdmin(user)) return true;
   if (file.user_id === user.id) return true;
+  if (file.scope === 'final_document') {
+    return !!db
+      .prepare("SELECT 1 FROM certificates WHERE file_id = ? AND user_id = ? AND COALESCE(status, 'issued') IN ('issued', 'signed')")
+      .get(file.id, user.id);
+  }
   if (file.scope === 'document') return false;
   const course = file.course_id ? q.courseById.get(file.course_id) : null;
   if (user.role === 'teacher') return course ? course.author_id === user.id : false;
@@ -2887,7 +2892,8 @@ route('GET', /^\/api\/documents$/, async (req, res) => {
   const certificates = db
     .prepare(
       `SELECT c.*, u.name FROM certificates c JOIN users u ON u.id = c.user_id
-       WHERE c.user_id = ? ORDER BY c.issued_at DESC`
+       WHERE c.user_id = ? AND COALESCE(c.status, 'issued') IN ('issued', 'signed')
+       ORDER BY c.issued_at DESC`
     )
     .all(user.id);
   const documents = db.prepare('SELECT * FROM documents WHERE user_id = ? ORDER BY created_at DESC').all(user.id);
@@ -2900,7 +2906,10 @@ route('GET', /^\/api\/documents$/, async (req, res) => {
       title: c.title,
       grade: c.grade,
       issuedAt: c.issued_at,
-      user: c.name
+      user: c.name,
+      status: c.status || 'issued',
+      fileUrl: c.file_id ? `/api/files/${c.file_id}` : null,
+      signedAt: c.signed_at || null
     })),
     documents: documents.map((d) => ({
       id: d.id,
@@ -2911,6 +2920,8 @@ route('GET', /^\/api\/documents$/, async (req, res) => {
       edoStatus: d.edo_status,
       signCode: d.status === 'pending' ? d.sign_code : null,
       signedAt: d.signed_at,
+      adminCheckedAt: d.admin_checked_at || null,
+      adminSignedAt: d.admin_signed_at || null,
       signedFile: d.signed_file_id ? filePublic(db.prepare('SELECT * FROM files WHERE id = ?').get(d.signed_file_id)) : null,
       createdAt: d.created_at
     }))
@@ -3054,7 +3065,7 @@ route('GET', /^\/api\/certificates\/(\d+)$/, async (req, res, match) => {
     .get(Number(match[1]));
   if (!cert) throw new HttpError(404, 'Документ не найден');
   if (cert.user_id !== user.id && !isAdmin(user)) throw new HttpError(403, 'Нет доступа');
-  sendJson(res, 200, { certificate: cert });
+  sendJson(res, 200, { certificate: { ...cert, fileUrl: cert.file_id ? `/api/files/${cert.file_id}` : null } });
 });
 
 route('GET', /^\/api\/verify\/([A-Za-z0-9-]+)$/, async (req, res, match) => {
@@ -3064,7 +3075,7 @@ route('GET', /^\/api\/verify\/([A-Za-z0-9-]+)$/, async (req, res, match) => {
        FROM certificates c JOIN users u ON u.id = c.user_id
        LEFT JOIN programs p ON p.id = c.program_id
        LEFT JOIN courses co ON co.id = c.course_id
-       WHERE c.number = ?`
+       WHERE c.number = ? AND COALESCE(c.status, 'issued') IN ('issued', 'signed')`
     )
     .get(match[1]);
   if (!cert) throw new HttpError(404, 'Документ не найден', 'NOT_FOUND');
@@ -3074,7 +3085,7 @@ route('GET', /^\/api\/verify\/([A-Za-z0-9-]+)$/, async (req, res, match) => {
     valid: true,
     number: cert.number,
     type: cert.type,
-    title: cert.type === 'diploma' ? cert.program_title : cert.course_title,
+    title: cert.type === 'diploma' ? cert.program_title : (cert.program_title || cert.course_title || cert.title),
     program: cert.program_title,
     name: masked,
     issuedAt: cert.issued_at,
@@ -3940,6 +3951,198 @@ route('GET', /^\/api\/admin\/onboarding$/, async (req, res) => {
     })),
     stats: { total: rows.length, bySegment }
   });
+});
+
+// ─────────────────────────────── админ: документы ───────────────────────────────
+const FINAL_DOCUMENT_TYPES = {
+  certificate: 'Сертификат',
+  qualification: 'Удостоверение о повышении квалификации',
+  diploma: 'Диплом о профессиональной переподготовке'
+};
+
+function removeUploadedFile(file) {
+  if (!file) return;
+  db.prepare('DELETE FROM files WHERE id = ?').run(file.id);
+  try { fs.unlinkSync(path.join(UPLOAD_DIR, file.stored_name)); } catch {}
+}
+
+function nextFinalDocumentNumber(type) {
+  const prefix = type === 'diploma' ? 'ICMC-MBA' : type === 'qualification' ? 'ICMC-PK' : 'ICMC';
+  const year = new Date().getFullYear();
+  let sequence = db.prepare('SELECT COUNT(*) c FROM certificates WHERE type = ?').get(type).c + 1;
+  let number = `${prefix}-${year}-${String(sequence).padStart(4, '0')}`;
+  while (db.prepare('SELECT 1 FROM certificates WHERE number = ?').get(number)) {
+    sequence += 1;
+    number = `${prefix}-${year}-${String(sequence).padStart(4, '0')}`;
+  }
+  return number;
+}
+
+route('GET', /^\/api\/admin\/documents$/, async (req, res) => {
+  requireRole(req, ['admin', 'superadmin']);
+  const uploaded = db
+    .prepare(
+      `SELECT d.*, u.name user_name, u.email user_email, f.original_name signed_file_name
+       FROM documents d JOIN users u ON u.id = d.user_id
+       LEFT JOIN files f ON f.id = d.signed_file_id
+       ORDER BY d.created_at DESC`
+    )
+    .all()
+    .map((doc) => ({
+      id: doc.id,
+      userId: doc.user_id,
+      userName: doc.user_name,
+      userEmail: doc.user_email,
+      type: doc.type,
+      title: doc.title,
+      number: doc.number,
+      status: doc.status,
+      signedAt: doc.signed_at,
+      adminCheckedAt: doc.admin_checked_at,
+      adminSignedAt: doc.admin_signed_at,
+      signedFileUrl: doc.signed_file_id ? `/api/files/${doc.signed_file_id}` : null,
+      signedFileName: doc.signed_file_name || '',
+      createdAt: doc.created_at
+    }));
+  const finalDocuments = db
+    .prepare(
+      `SELECT c.*, u.name user_name, u.email user_email, p.title program_title, co.title course_title, f.original_name file_name
+       FROM certificates c JOIN users u ON u.id = c.user_id
+       LEFT JOIN programs p ON p.id = c.program_id
+       LEFT JOIN courses co ON co.id = c.course_id
+       LEFT JOIN files f ON f.id = c.file_id
+       ORDER BY c.issued_at DESC`
+    )
+    .all()
+    .map((cert) => ({
+      id: cert.id,
+      userId: cert.user_id,
+      userName: cert.user_name,
+      userEmail: cert.user_email,
+      type: cert.type,
+      typeLabel: FINAL_DOCUMENT_TYPES[cert.type] || cert.type,
+      number: cert.number,
+      title: cert.title,
+      programId: cert.program_id,
+      programTitle: cert.program_title || '',
+      courseId: cert.course_id,
+      courseTitle: cert.course_title || '',
+      status: cert.status || 'issued',
+      fileUrl: cert.file_id ? `/api/files/${cert.file_id}` : null,
+      fileName: cert.file_name || '',
+      comment: cert.comment || '',
+      issuedAt: cert.issued_at,
+      verifiedAt: cert.verified_at,
+      signedAt: cert.signed_at
+    }));
+  const students = db
+    .prepare("SELECT id, name, email FROM users WHERE role = 'student' AND status = 'active' ORDER BY name")
+    .all();
+  const programs = db.prepare('SELECT id, title, status FROM programs ORDER BY title').all();
+  const courses = db.prepare('SELECT id, title, status FROM courses ORDER BY title').all();
+  sendJson(res, 200, {
+    uploaded,
+    finalDocuments,
+    students,
+    programs,
+    courses,
+    types: FINAL_DOCUMENT_TYPES,
+    stats: {
+      uploaded: uploaded.length,
+      uploadedWithFile: uploaded.filter((doc) => doc.signedFileUrl).length,
+      uploadedPending: uploaded.filter((doc) => doc.signedFileUrl && !doc.adminSignedAt).length,
+      finalTotal: finalDocuments.length,
+      finalPending: finalDocuments.filter((doc) => ['uploaded', 'verified'].includes(doc.status)).length,
+      finalSigned: finalDocuments.filter((doc) => doc.status === 'signed').length
+    }
+  });
+});
+
+route('POST', /^\/api\/admin\/documents\/final$/, async (req, res) => {
+  const admin = requireRole(req, ['admin', 'superadmin']);
+  const params = new URL(req.url, 'http://localhost').searchParams;
+  const type = String(params.get('type') || '').trim();
+  if (!FINAL_DOCUMENT_TYPES[type]) throw new HttpError(400, 'Выберите тип выпускного документа');
+  const userId = Number(params.get('userId'));
+  const student = db.prepare("SELECT * FROM users WHERE id = ? AND role = 'student'").get(userId);
+  if (!student) throw new HttpError(404, 'Студент не найден');
+  const programId = Number(params.get('programId')) || null;
+  const courseId = Number(params.get('courseId')) || null;
+  const program = programId ? db.prepare('SELECT * FROM programs WHERE id = ?').get(programId) : null;
+  const course = courseId ? db.prepare('SELECT * FROM courses WHERE id = ?').get(courseId) : null;
+  if (programId && !program) throw new HttpError(404, 'Программа не найдена');
+  if (courseId && !course) throw new HttpError(404, 'Курс не найден');
+
+  const file = await saveUpload(req, admin, { scope: 'final_document', courseId: courseId || null, lessonId: null });
+  try {
+    if (file.mime !== 'application/pdf') throw new HttpError(400, 'Выпускной документ должен быть PDF');
+    const suppliedNumber = String(params.get('number') || '').trim();
+    if (suppliedNumber && db.prepare('SELECT 1 FROM certificates WHERE number = ?').get(suppliedNumber)) {
+      throw new HttpError(409, 'Документ с таким номером уже существует');
+    }
+    const number = suppliedNumber || nextFinalDocumentNumber(type);
+    const scopeTitle = program?.title || course?.title || '';
+    const defaultTitle = `${FINAL_DOCUMENT_TYPES[type]}${scopeTitle ? ` — ${scopeTitle}` : ''}`;
+    const title = String(params.get('title') || '').trim() || defaultTitle;
+    const comment = String(params.get('comment') || '').trim().slice(0, 1000);
+    const grade = Math.max(2, Math.min(5, Number(params.get('grade')) || 5));
+    const ins = db.prepare(
+      `INSERT INTO certificates (user_id, course_id, program_id, type, number, title, grade, issued_at, file_id, status, comment)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?)`
+    ).run(student.id, courseId, programId, type, number, title.slice(0, 300), grade, now(), file.id, 'uploaded', comment);
+    audit(admin.id, 'admin.document.final_upload', 'certificate', Number(ins.lastInsertRowid), { studentId: student.id, type, fileId: file.id });
+    sendJson(res, 201, { id: Number(ins.lastInsertRowid), number, status: 'uploaded' });
+  } catch (err) {
+    removeUploadedFile(file);
+    throw err;
+  }
+});
+
+route('POST', /^\/api\/admin\/documents\/final\/(\d+)\/check$/, async (req, res, match) => {
+  const admin = requireRole(req, ['admin', 'superadmin']);
+  const cert = db.prepare('SELECT * FROM certificates WHERE id = ?').get(Number(match[1]));
+  if (!cert) throw new HttpError(404, 'Документ не найден');
+  if (!['uploaded', 'verified'].includes(cert.status || 'issued')) throw new HttpError(409, 'Документ уже подписан');
+  db.prepare("UPDATE certificates SET status = 'verified', verified_at = ?, verified_by = ? WHERE id = ?").run(now(), admin.id, cert.id);
+  audit(admin.id, 'admin.document.final_check', 'certificate', cert.id);
+  sendJson(res, 200, { ok: true, status: 'verified' });
+});
+
+route('POST', /^\/api\/admin\/documents\/final\/(\d+)\/sign$/, async (req, res, match) => {
+  const admin = requireRole(req, ['admin', 'superadmin']);
+  const cert = db.prepare('SELECT * FROM certificates WHERE id = ?').get(Number(match[1]));
+  if (!cert) throw new HttpError(404, 'Документ не найден');
+  if (cert.status === 'signed') throw new HttpError(409, 'Документ уже подписан');
+  if (!['uploaded', 'verified'].includes(cert.status || 'issued')) throw new HttpError(400, 'Документ нельзя подписать');
+  const at = now();
+  db.prepare(
+    "UPDATE certificates SET status = 'signed', verified_at = COALESCE(verified_at, ?), verified_by = COALESCE(verified_by, ?), signed_at = ?, signed_by = ? WHERE id = ?"
+  ).run(at, admin.id, at, admin.id, cert.id);
+  notify(cert.user_id, `Выпускной документ ${cert.number} подписан и доступен в разделе «Документы».`, 'document', '#/documents');
+  audit(admin.id, 'admin.document.final_sign', 'certificate', cert.id, { studentId: cert.user_id });
+  sendJson(res, 200, { ok: true, status: 'signed' });
+});
+
+route('POST', /^\/api\/admin\/documents\/(\d+)\/check$/, async (req, res, match) => {
+  const admin = requireRole(req, ['admin', 'superadmin']);
+  const doc = db.prepare('SELECT * FROM documents WHERE id = ?').get(Number(match[1]));
+  if (!doc) throw new HttpError(404, 'Документ не найден');
+  db.prepare('UPDATE documents SET admin_checked_at = ?, admin_checked_by = ? WHERE id = ?').run(now(), admin.id, doc.id);
+  audit(admin.id, 'admin.document.check', 'document', doc.id, { studentId: doc.user_id });
+  sendJson(res, 200, { ok: true });
+});
+
+route('POST', /^\/api\/admin\/documents\/(\d+)\/sign$/, async (req, res, match) => {
+  const admin = requireRole(req, ['admin', 'superadmin']);
+  const doc = db.prepare('SELECT * FROM documents WHERE id = ?').get(Number(match[1]));
+  if (!doc) throw new HttpError(404, 'Документ не найден');
+  const at = now();
+  db.prepare(
+    'UPDATE documents SET admin_checked_at = COALESCE(admin_checked_at, ?), admin_checked_by = COALESCE(admin_checked_by, ?), admin_signed_at = ?, admin_signed_by = ? WHERE id = ?'
+  ).run(at, admin.id, at, admin.id, doc.id);
+  notify(doc.user_id, `Документ «${doc.title}» проверен и подписан школой.`, 'document', '#/documents');
+  audit(admin.id, 'admin.document.sign', 'document', doc.id, { studentId: doc.user_id });
+  sendJson(res, 200, { ok: true });
 });
 
 // ─────────────────────────────── админ ───────────────────────────────

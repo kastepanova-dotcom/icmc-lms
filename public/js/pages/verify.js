@@ -26,7 +26,7 @@ export async function render(root, ctx) {
           <div class="small muted" style="margin-top:6px">Запись найдена в реестре Бизнес-школы ICMC</div>
           <div class="verify-rows">
             <div class="verify-row"><span class="l">Номер</span><span class="v">${esc(data.number)}</span></div>
-            <div class="verify-row"><span class="l">Тип</span><span class="v">${data.type === 'diploma' ? 'Диплом MBA' : 'Сертификат'}</span></div>
+            <div class="verify-row"><span class="l">Тип</span><span class="v">${data.type === 'diploma' ? 'Диплом о профессиональной переподготовке' : data.type === 'qualification' ? 'Удостоверение о повышении квалификации' : 'Сертификат'}</span></div>
             <div class="verify-row"><span class="l">Владелец</span><span class="v">${esc(data.name)}</span></div>
             <div class="verify-row"><span class="l">Программа</span><span class="v">${esc(data.title)}</span></div>
             <div class="verify-row"><span class="l">Дата выдачи</span><span class="v">${fmtDate(data.issuedAt, { year: true })}</span></div>

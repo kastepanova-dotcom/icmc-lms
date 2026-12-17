@@ -21,6 +21,7 @@ import * as adminPage from './pages/admin.js';
 import * as programsPage from './pages/programs.js';
 import * as onboardingPage from './pages/onboarding.js';
 import * as adminOnboardingPage from './pages/onboarding-admin.js';
+import * as adminDocumentsPage from './pages/admin-documents.js';
 import * as certificatePage from './pages/certificate.js';
 import * as verifyPage from './pages/verify.js';
 
@@ -74,6 +75,7 @@ const ADMIN_NAV = [
     { href: '#/admin/courses', icon: 'book-open', label: 'Курсы и уроки' },
     { href: '#/admin/programs', icon: 'layers', label: 'Программы' },
     { href: '#/admin/onboarding', icon: 'clipboard', label: 'Анкеты' },
+    { href: '#/admin/documents', icon: 'document', label: 'Документы' },
     { href: '#/admin/users', icon: 'users', label: 'Пользователи' },
     { href: '#/admin/finance', icon: 'chart', label: 'Финансы' },
     { href: '#/admin/cohorts', icon: 'layers', label: 'Когорты' },
@@ -103,7 +105,8 @@ const TITLES = {
   '/admin/programs': 'Программы',
   '/admin/program': 'Конструктор программы',
   '/onboarding': 'Анкета поступления',
-  '/admin/onboarding': 'Анкеты слушателей'
+  '/admin/onboarding': 'Анкеты слушателей',
+  '/admin/documents': 'Документы'
 };
 
 function navFor(user) {
@@ -304,6 +307,7 @@ const ROUTES = [
   { re: /^\/catalog$/, page: catalogPage, title: 'Каталог программ', roles: ['student', 'teacher', 'expert', 'admin', 'superadmin'] },
   { re: /^\/onboarding$/, page: onboardingPage, title: 'Анкета поступления', roles: ['student'] },
   { re: /^\/admin\/onboarding$/, page: adminOnboardingPage, title: 'Анкеты слушателей', roles: ['admin', 'superadmin'] },
+  { re: /^\/admin\/documents$/, page: adminDocumentsPage, title: 'Документы', roles: ['admin', 'superadmin'] },
   { re: /^\/course\/([a-z0-9-]+)$/, page: coursePage, title: 'Курс', roles: ['student', 'teacher', 'expert', 'admin', 'superadmin'] },
   { re: /^\/program\/([a-z0-9-]+)$/, page: catalogPage, title: 'Программа', roles: ['student', 'teacher', 'expert', 'admin', 'superadmin'], param: 'program' },
   { re: /^\/learn\/([a-z0-9-]+)$/, page: learnPage, title: 'Обучение', roles: ['student', 'teacher', 'expert', 'admin', 'superadmin'] },
